@@ -4,7 +4,7 @@
 - Redisとの接続ライブラリを ioredis v6 に更新しました。Redisとの接続には従来どおり RESP2 が使用されます。RESP3 を使用する場合は、設定ファイルの `redis` などの項目に `protocol: 3` を指定してください。
 
 ### General
--
+- Enhance: お知らせの既読をリセットできるように
 
 ### Client
 - Enhance: タッチ操作時のライトボックスの操作性を改善
