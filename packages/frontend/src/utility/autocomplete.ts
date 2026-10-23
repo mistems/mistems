@@ -9,6 +9,7 @@ import { toASCII } from 'punycode.js';
 import type { Ref } from 'vue';
 import type { CompleteInfo } from '@/components/MkAutocomplete.vue';
 import { popup } from '@/os.js';
+import { shouldOpenEmojiSuggestion } from '@/utility/kana-to-hira.js';
 
 /** 末尾が `$[タグ名.引数` の形になっているかを判定する。1: タグ名, 2: 引数部分 */
 const MFM_PARAM_QUERY_REGEX = /\$\[([a-zA-Z0-9]+)\.([^\s\]]*)$/;
@@ -156,7 +157,8 @@ export class Autocomplete {
 
 		if (isEmoji && !opened && this.onlyType.includes('emoji')) {
 			const emoji = text.substring(emojiIndex + 1);
-			if (!emoji.includes(' ')) {
+			// MISTEMS: スペース区切りで AND 検索できるよう、スペース 1 つでは閉じない (2 つ続いたら閉じる)
+			if (shouldOpenEmojiSuggestion(emoji)) {
 				this.open('emoji', emoji);
 				opened = true;
 			}
