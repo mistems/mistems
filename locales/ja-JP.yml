@@ -2688,6 +2688,7 @@ _widgetOptions:
   _rss:
     url: "RSSフィードのURL"
     refreshIntervalSec: "更新間隔(秒)"
+    refreshIntervalMin: "更新間隔(分)"
     maxEntries: "最大表示件数"
   _rssTicker:
     shuffle: "表示順をシャッフル"
