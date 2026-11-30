@@ -20,6 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		<div ref="goButtonEl" :class="$style.buttonRow">
 			<MkButton primary :disabled="!isValidDateTime" style="width: 100%;" @click="handleGoToDateTime">
 				<i class="ti ti-clock"></i>
+				<!-- goTo は {date} を取る文言なので、開発ビルドでは i18n.ts から読むと「Missing locale parameters」の警告が出る。I18n で差し込むので表示は正しい -->
 				<I18n :src="i18n.ts._timemachine.goTo" tag="span">
 					<template #date><MkTime :key="targetDate" :time="targetDate"/></template>
 				</I18n>
