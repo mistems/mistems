@@ -48,6 +48,7 @@ import * as os from '@/os.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { timemachineAvailable } from '@/utility/check-permissions.js';
 import { formatTimestamp } from '@/utility/timemachine-format.js';
+import { notificationNoteMenuKey } from '@/utility/get-notification-menu.js';
 import { useRouter } from '@/router.js';
 import { url } from '@@/js/config.js';
 import type { MenuItem } from '@/types/menu.js';
@@ -62,15 +63,17 @@ const props = withDefaults(defineProps<{
 const router = useRouter();
 const mock = inject(DI.mock, false);
 const forceAbsoluteTime = inject<boolean>('forceAbsoluteTime', false);
+// MISTEMS: 通知の一覧の中のノート (メンション・返信・引用) なら、時刻のメニューの末尾に通知の項目 (通知を消す) を足す
+const notificationNoteMenu = inject(notificationNoteMenuKey, null);
 
 // リアルタイムノートの場合は常に相対時刻を使用
 const timeMode = computed(() => props.isRealtime ? 'relative' : (forceAbsoluteTime ? 'absolute' : 'relative'));
 
 // 時刻のリンクのメニュー。MkA の共通メニュー (ウィンドウで開く・ページで表示など) に、タイムマシンへの移動を足したもの
-function showTimeMenu(ev: MouseEvent) {
+function showTimeMenu(ev: PointerEvent) {
 	const selection = window.getSelection();
 	if (selection && selection.toString() !== '') return;
-	ev.preventDefault();
+	// MkA まで伝えない。ブラウザのメニューを止める (preventDefault) のは、メニューを出すときに os.contextMenu が行う
 	ev.stopPropagation();
 
 	const path = notePage(props.note);
@@ -125,6 +128,11 @@ function showTimeMenu(ev: MouseEvent) {
 				},
 			}],
 		});
+	}
+
+	if (notificationNoteMenu != null && notificationNoteMenu.noteId === props.note.id) {
+		const notificationItems = notificationNoteMenu.getItems();
+		if (notificationItems.length > 0) menuItems.push({ type: 'divider' }, ...notificationItems);
 	}
 
 	os.contextMenu(menuItems, ev);

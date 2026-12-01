@@ -13,8 +13,8 @@ import { timemachineAvailable } from '@/utility/check-permissions.js';
 import { formatTimestamp } from '@/utility/timemachine-format.js';
 
 /**
- * 通知の一覧の中のノート (メンション・返信・引用) のメニューに、通知の項目を足すための provide のキー。
- * noteId のノートのメニューにだけ足す (引用先や Renote 先のノートには足さない)
+ * 通知の一覧の中のノート (メンション・返信・引用) の時刻のメニュー (MkNoteHeader) に、通知の項目を足すための provide のキー。
+ * noteId のノートの時刻のメニューにだけ足す (引用先や Renote 先のノートには足さない)
  */
 export const notificationNoteMenuKey: InjectionKey<{
 	noteId: string;

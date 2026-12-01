@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 -->
 
 <!--
-通知の一覧の中のノート (メンション・返信・引用) のメニューに、通知の項目 (通知の削除) を足す。
+通知の一覧の中のノート (メンション・返信・引用) の時刻のメニュー (MkNoteHeader) に、通知の項目 (通知の削除) を足す。
 描画を持たず provide するだけの部品なので、Storybook のストーリーは置かない
 -->
 <template>
@@ -32,7 +32,7 @@ provide(notificationNoteMenuKey, {
 	get noteId() {
 		return props.noteId;
 	},
-	// ノートのメニューにはノートの時刻へのタイムマシンがすでにあるので、通知の削除だけを足す
+	// 時刻のメニューにはノートの時刻へのタイムマシンがすでにあるので、通知の削除だけを足す
 	getItems: () => getNotificationMenu(props.notification, {
 		router,
 		withTimemachine: false,
