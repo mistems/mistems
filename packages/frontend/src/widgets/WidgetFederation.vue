@@ -33,7 +33,8 @@ import type { WidgetComponentEmits, WidgetComponentExpose, WidgetComponentProps 
 import type { FormWithDefault, GetFormResultType } from '@/utility/form.js';
 import MkContainer from '@/components/MkContainer.vue';
 import MkMiniChart from '@/components/MkMiniChart.vue';
-import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
+import { timeBucketCacheKey } from '@/utility/misskey-api-get.js';
 import { i18n } from '@/i18n.js';
 import { getProxiedImageUrlNullable } from '@/utility/media-proxy.js';
 import { prefer } from '@/preferences.js';
@@ -64,10 +65,11 @@ const charts = ref<Misskey.entities.ChartsInstanceResponse[]>([]);
 const fetching = ref(true);
 
 async function fetchInstances() {
-	const fetchedInstances = await misskeyApi('federation/instances', {
+	// cacheSec が 1 時間なので、1 分ごとにキャッシュキーを変えて新しい結果を取る
+	const fetchedInstances = await misskeyApiGet('federation/instances', {
 		sort: '+latestRequestReceivedAt',
 		limit: 5,
-	});
+	}, { cacheKey: timeBucketCacheKey(60 * 1000) });
 	const fetchedCharts = await Promise.all(fetchedInstances.map(i => misskeyApiGet('charts/instance', { host: i.host, limit: 16, span: 'hour' })));
 	instances.value = fetchedInstances;
 	charts.value = fetchedCharts;
