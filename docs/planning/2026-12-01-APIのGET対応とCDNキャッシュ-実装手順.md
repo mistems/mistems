@@ -717,7 +717,7 @@ async function fetchInstances() {
 
 ```bash
 cd /Users/riin/workspace/misskey-worktrees/feat/api-get-cdn/packages/frontend/src
-grep -rnE "misskeyApi\('(stats|retention|hashtags/list|federation/instances|meta|emojis)'" . 
+grep -rnE "misskeyApi\('(stats|retention|hashtags/list|federation/instances|meta|emojis)'" .
 ```
 
 期待する結果: 次の呼び出しだけが残っている。

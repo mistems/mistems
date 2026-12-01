@@ -23,13 +23,14 @@ CDN 側の設定 (Cloudflare なら `/api/*` を対象にする Cache Rule な�
 
 | エンドポイント | バックエンド | Web から GET にする呼び出し | POST のまま残す呼び出し |
 | --- | --- | --- | --- |
-| `emojis` | 変更しない (`cacheSec: 3600`) | 絵文字の一覧の取得 (`custom-emojis.ts`)。`emojis/stats` の値をキャッシュキーにする | `fetchCustomEmojis(true)` (強制再取得) |
+| `emojis` | 変更しない (`cacheSec: 3600`) | 絵文字の一覧の取得 (`custom-emojis.ts`)。起動時の初回取得 (`fetchCustomEmojis(true, true)`) も含む。`emojis/stats` の値をキャッシュキーにする | `clear-cache.ts` の `fetchCustomEmojis(true)` |
 | `emojis/stats` | 変更しない | なし | 起動時の確認 (最新かどうかを確かめる問い合わせなので、キャッシュさせない) |
 | `meta` | `allowGet: true`、`cacheSec: 60` を足す | `fetchInstance()` の通常の取得、welcome ページ | 管理画面と `clear-cache.ts` の `fetchInstance(true)`、`_error_.vue` |
 | `stats` | `allowGet: true`、`cacheSec: 60 * 10` を足す | `MkVisitorDashboard.vue`、`about.overview.vue` | `admin/overview.stats.vue` |
 | `federation/instances` | 変更しない (`cacheSec: 3600`) | `statusbar-federation.vue`、`WidgetInstanceCloud.vue`、`WidgetFederation.vue`。1 分単位に丸めた時刻をキャッシュキーにする | `admin/overview.vue`、`admin/overview.instances.vue` |
 | `retention` | 変更しない | `MkRetentionLineChart.vue`、`MkRetentionHeatmap.vue` | なし |
 | `hashtags/list` | `allowGet: true`、`cacheSec: 60 * 5` を足す | `explore.users.vue` | なし |
+| `charts/*` (`active-users`、`notes`、`ap-request`、`user/notes`、`user/following`、`user/pv`) | 変更しない (`cacheSec: 3600`) | `MkVisitorDashboard.ActiveUsersChart.vue`、`MkHeatmap.vue`、`pages/user/activity.*.vue` | 管理画面 (`admin/overview.ap-requests.vue`、`admin/overview.active-users.vue`) |
 
 `announcements/groups` は MISTEMS 独自のエンドポイント (feat/announcement-groups) で develop にないので、対象から外します。
 
@@ -76,7 +77,7 @@ misskey-js と paramDef には手を入れません。
 
 絵文字が追加・更新・削除されると `count` か `lastUpdatedAt` が変わり、キャッシュキーも変わります。そのため、CDN やブラウザのキャッシュから古い一覧が返ることはありません。今ある「GET だとキャッシュで古いリストが返ってきうるので POST」というコメントは消します。
 
-`fetchCustomEmojis(true)` (強制再取得) は、今までどおり POST で取ります。キャッシュの不具合から抜け出すための経路を残しておくためです。
+`fetchCustomEmojis` には、`fetchInstance` と同じく `viaHttpCache` (既定は `!force`) を足します。起動時に手元のキャッシュがないときの取得 (`boot/common.ts`) は、stats が同じでも取り直す (`force`) 一方で、初めての訪問者が多いので GET で取ります (`fetchCustomEmojis(true, true)`)。`clear-cache.ts` の `fetchCustomEmojis(true)` は、今までどおり POST で取ります。キャッシュの不具合から抜け出すための経路を残しておくためです。
 
 ### 定期的に再取得する呼び出し
 
