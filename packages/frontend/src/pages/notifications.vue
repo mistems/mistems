@@ -20,7 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, markRaw, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue';
+import { computed, markRaw, onActivated, onDeactivated, onMounted, onUnmounted, ref, watch } from 'vue';
 import { notificationTypes } from 'misskey-js';
 import type { PageHeaderItem } from '@/types/page-header.js';
 import MkStreamingNotificationsTimeline from '@/components/MkStreamingNotificationsTimeline.vue';
@@ -40,13 +40,20 @@ const tab = ref('all');
 // バッジは readAllNotifications イベントで消える作りだが、ストリームが切れている間に既読にするとイベントが届かず、
 // キャッシュ (KeepAlive) から戻ったときは取得そのものが行われないので、イベントに頼らない。
 // バッジは 0 に決め打ちせず、既読にしたあとにサーバーから取り直した未読の値を使う (残っている未読があればその数を出す)
+// 上流と同じく、既読にするのは「すべて」のタブを表示しているときだけにする (メンション・ダイレクトのタブでは既読にしない)
 let active = false;
 let syncing: Promise<void> | null = null;
+let syncAgain = false;
 
 function markAsReadOnShow() {
-	if ($i == null || !active || window.document.visibilityState !== 'visible') return;
-	// 表示と再表示 (onMounted と onActivated) が続けて呼ばれても、問い合わせは 1 回にする
-	syncing ??= (async () => {
+	if ($i == null || !active || tab.value !== 'all' || window.document.visibilityState !== 'visible') return;
+	// 表示と再表示 (onMounted と onActivated) が続けて呼ばれても、問い合わせは同時に 1 本にする。
+	// 問い合わせ中に呼ばれたときは捨てずに、終わったあとにもう一度実行する (その間に届いた通知も既読にするため)
+	if (syncing != null) {
+		syncAgain = true;
+		return;
+	}
+	syncing = (async () => {
 		try {
 			// i/notifications の markAsRead は、既読にし終えてから応答する
 			await misskeyApi('i/notifications', { limit: 1, markAsRead: true });
@@ -59,6 +66,10 @@ function markAsReadOnShow() {
 			// 失敗したときは、これまでどおりイベントで消えるのを待つ
 		} finally {
 			syncing = null;
+			if (syncAgain) {
+				syncAgain = false;
+				markAsReadOnShow();
+			}
 		}
 	})();
 }
@@ -67,6 +78,10 @@ function onVisibilityChange() {
 	// 通知の画面を開いたまま、ほかのアプリやタブから戻ってきたとき
 	if (window.document.visibilityState === 'visible') markAsReadOnShow();
 }
+
+watch(tab, () => {
+	markAsReadOnShow();
+});
 
 onMounted(() => {
 	active = true;
@@ -88,6 +103,7 @@ onUnmounted(() => {
 	window.document.removeEventListener('visibilitychange', onVisibilityChange);
 });
 //#endregion
+
 const includeTypes = ref<string[] | null>(null);
 const excludeTypes = computed(() => includeTypes.value ? notificationTypes.filter(t => !includeTypes.value!.includes(t)) : null);
 
