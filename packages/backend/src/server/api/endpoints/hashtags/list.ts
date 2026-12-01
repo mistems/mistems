@@ -13,6 +13,8 @@ export const meta = {
 	tags: ['hashtags'],
 
 	requireCredential: false,
+	allowGet: true,
+	cacheSec: 60 * 5,
 
 	res: {
 		type: 'array',
