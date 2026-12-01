@@ -42,7 +42,14 @@ describe('fetchCustomEmojis', () => {
 		expect(misskeyApiGet).toHaveBeenCalledWith('emojis', {}, { cacheKey: '0-' });
 	});
 
-	test('強制再取得では POST で取る', async () => {
+	test('初めての起動 (手元にキャッシュがない) では、stats が同じでも取り、GET で CDN のキャッシュを使う', async () => {
+		vi.mocked(misskeyApi).mockResolvedValueOnce({ count: 3, lastUpdatedAt: '2026-11-01T00:00:00.000Z' });
+		await fetchCustomEmojis(true, true);
+		expect(misskeyApiGet).toHaveBeenCalledWith('emojis', {}, { cacheKey: '3-2026-11-01T00:00:00.000Z' });
+		expect(misskeyApi).toHaveBeenCalledTimes(1); // emojis/stats だけ
+	});
+
+	test('強制再取得 (キャッシュの削除など) では POST で取る', async () => {
 		vi.mocked(misskeyApi).mockResolvedValueOnce({ count: 3, lastUpdatedAt: '2026-11-01T00:00:00.000Z' });
 		await fetchCustomEmojis(true);
 		expect(misskeyApi).toHaveBeenCalledWith('emojis');

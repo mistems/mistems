@@ -68,7 +68,12 @@ function isSameStats(a: Misskey.entities.EmojisStatsResponse | null | undefined,
 	return a != null && a.count === b.count && a.lastUpdatedAt === b.lastUpdatedAt;
 }
 
-export async function fetchCustomEmojis(force = false) {
+/**
+ * @param force emojis/stats が手元のものと同じでも一覧を取り直す
+ * @param viaHttpCache GET で取り、CDN とブラウザのキャッシュを使う。
+ *   キャッシュの削除など、キャッシュを通さずに取りたいときは false にして POST で取る
+ */
+export async function fetchCustomEmojis(force = false, viaHttpCache = !force) {
 	const stats = await misskeyApi('emojis/stats');
 	if (!force && isSameStats(await get('emojisStats'), stats)) return;
 
@@ -78,10 +83,9 @@ export async function fetchCustomEmojis(force = false) {
 
 	try {
 		// stats が変われば URL も変わるので、CDN やブラウザのキャッシュから古い一覧が返ることはない
-		// 強制再取得はキャッシュの不具合から抜け出すための経路なので、キャッシュを通らない POST で取る
-		const res = force
-			? await misskeyApi('emojis')
-			: await misskeyApiGet('emojis', {}, { cacheKey: `${stats.count}-${stats.lastUpdatedAt ?? ''}` });
+		const res = viaHttpCache
+			? await misskeyApiGet('emojis', {}, { cacheKey: `${stats.count}-${stats.lastUpdatedAt ?? ''}` })
+			: await misskeyApi('emojis');
 
 		// 取得中に届いた更新は取得結果より新しいので、取得したリストに改めて適用する
 		// そのまま上書きしてしまうと、その間に追加された絵文字が次回起動まで消えてしまう
