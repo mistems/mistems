@@ -5,7 +5,7 @@
 
 import { shallowRef, computed, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
 import { get, set } from '@/utility/idb-proxy.js';
 
 const storageCache = await get('emojis');
@@ -77,8 +77,11 @@ export async function fetchCustomEmojis(force = false) {
 	mutationsDuringFetch = mutations;
 
 	try {
-		// GETだとキャッシュで古いリストが返ってきうるのでPOST
-		const res = await misskeyApi('emojis');
+		// stats が変われば URL も変わるので、CDN やブラウザのキャッシュから古い一覧が返ることはない
+		// 強制再取得はキャッシュの不具合から抜け出すための経路なので、キャッシュを通らない POST で取る
+		const res = force
+			? await misskeyApi('emojis')
+			: await misskeyApiGet('emojis', {}, { cacheKey: `${stats.count}-${stats.lastUpdatedAt ?? ''}` });
 
 		// 取得中に届いた更新は取得結果より新しいので、取得したリストに改めて適用する
 		// そのまま上書きしてしまうと、その間に追加された絵文字が次回起動まで消えてしまう
