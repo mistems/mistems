@@ -54,6 +54,7 @@ const key = ref(0);
 
 const tick = () => {
 	// cacheSec が 1 時間なので、1 分ごとにキャッシュキーを変えて新しい結果を取る
+	// 更新間隔を 1 分より短く設定していても、内容が変わるのは 1 分ごとになる (同じ 1 分のリクエストを CDN で共有するため)
 	misskeyApiGet('federation/instances', {
 		sort: '+latestRequestReceivedAt',
 		limit: 30,
