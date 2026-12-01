@@ -23,7 +23,8 @@ import { fetchInstance } from '@/instance.js';
 
 const instance = ref<Misskey.entities.MetaDetailed | null>(null);
 
-fetchInstance(true).then((res) => {
+// 未ログインの訪問者が開くたびに呼ぶので、CDN のキャッシュを使う
+fetchInstance(true, true).then((res) => {
 	instance.value = res;
 });
 
