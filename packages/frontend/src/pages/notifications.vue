@@ -20,7 +20,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, markRaw, ref } from 'vue';
+import { computed, markRaw, onActivated, onDeactivated, onMounted, onUnmounted, ref } from 'vue';
 import { notificationTypes } from 'misskey-js';
 import type { PageHeaderItem } from '@/types/page-header.js';
 import MkStreamingNotificationsTimeline from '@/components/MkStreamingNotificationsTimeline.vue';
@@ -29,8 +29,65 @@ import * as os from '@/os.js';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 import { Paginator } from '@/utility/paginator.js';
+import { misskeyApi } from '@/utility/misskey-api.js';
+import { updateCurrentAccount } from '@/accounts.js';
+import { $i } from '@/i.js';
 
 const tab = ref('all');
+
+//#region 表示したら既読にする
+// MISTEMS: 通知の画面を表示した時点で既読にし、バッジをサーバーの未読の状態にそろえる。
+// バッジは readAllNotifications イベントで消える作りだが、ストリームが切れている間に既読にするとイベントが届かず、
+// キャッシュ (KeepAlive) から戻ったときは取得そのものが行われないので、イベントに頼らない。
+// バッジは 0 に決め打ちせず、既読にしたあとにサーバーから取り直した未読の値を使う (残っている未読があればその数を出す)
+let active = false;
+let syncing: Promise<void> | null = null;
+
+function markAsReadOnShow() {
+	if ($i == null || !active || window.document.visibilityState !== 'visible') return;
+	// 表示と再表示 (onMounted と onActivated) が続けて呼ばれても、問い合わせは 1 回にする
+	syncing ??= (async () => {
+		try {
+			// i/notifications の markAsRead は、既読にし終えてから応答する
+			await misskeyApi('i/notifications', { limit: 1, markAsRead: true });
+			const me = await misskeyApi('i');
+			updateCurrentAccount({
+				hasUnreadNotification: me.hasUnreadNotification,
+				unreadNotificationsCount: me.unreadNotificationsCount,
+			});
+		} catch {
+			// 失敗したときは、これまでどおりイベントで消えるのを待つ
+		} finally {
+			syncing = null;
+		}
+	})();
+}
+
+function onVisibilityChange() {
+	// 通知の画面を開いたまま、ほかのアプリやタブから戻ってきたとき
+	if (window.document.visibilityState === 'visible') markAsReadOnShow();
+}
+
+onMounted(() => {
+	active = true;
+	markAsReadOnShow();
+	window.document.addEventListener('visibilitychange', onVisibilityChange);
+});
+
+onActivated(() => {
+	active = true;
+	markAsReadOnShow();
+});
+
+onDeactivated(() => {
+	active = false;
+});
+
+onUnmounted(() => {
+	active = false;
+	window.document.removeEventListener('visibilitychange', onVisibilityChange);
+});
+//#endregion
 const includeTypes = ref<string[] | null>(null);
 const excludeTypes = computed(() => includeTypes.value ? notificationTypes.filter(t => !includeTypes.value!.includes(t)) : null);
 
