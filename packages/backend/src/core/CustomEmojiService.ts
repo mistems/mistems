@@ -68,8 +68,8 @@ export class CustomEmojiService implements OnApplicationShutdown {
 	private localEmojisStatsCache: MemorySingleCache<LocalEmojisStats>;
 	/**
 	 * `/api/emojis` が返すローカル絵文字の一覧 (category, name 順)。
-	 * `getLocalEmojisStats()` の件数と最終更新日時を鍵にして持ち、鍵が変わったら読み直す。
-	 * クライアントは `emojis/stats` が変わったときだけ一覧を取り直すので、同じ鍵を使えば stats より古い一覧を返すことはない。
+	 * DB から読んだ件数と最終更新日時を鍵にして持ち、鍵が変わったら読み直す。
+	 * クライアントが `emojis/stats` で受け取る統計は最大 3 分古いので、一覧はそれより古くならない。
 	 */
 	private localEmojisSorted: { key: string; emojis: MiEmoji[] } | null = null;
 	private localEmojisSortedFetching: { key: string; promise: Promise<MiEmoji[]> } | null = null;
@@ -626,28 +626,36 @@ export class CustomEmojiService implements OnApplicationShutdown {
 
 	@bindThis
 	public async getLocalEmojisStats(): Promise<LocalEmojisStats> {
-		return this.localEmojisStatsCache.fetch(async () => {
-			const raw = await this.emojisRepository.createQueryBuilder('emoji')
-				.select('COUNT(*)', 'count')
-				.addSelect('MAX(emoji.updatedAt)', 'lastUpdatedAt')
-				.where('emoji.host IS NULL')
-				.getRawOne<{ count: string; lastUpdatedAt: Date | null }>();
+		return this.localEmojisStatsCache.fetch(() => this.fetchLocalEmojisStats());
+	}
 
-			return {
-				count: raw ? Number(raw.count) : 0,
-				lastUpdatedAt: raw?.lastUpdatedAt ?? null,
-			};
-		});
+	@bindThis
+	private async fetchLocalEmojisStats(): Promise<LocalEmojisStats> {
+		const raw = await this.emojisRepository.createQueryBuilder('emoji')
+			.select('COUNT(*)', 'count')
+			.addSelect('MAX(emoji.updatedAt)', 'lastUpdatedAt')
+			.where('emoji.host IS NULL')
+			.getRawOne<{ count: string; lastUpdatedAt: Date | null }>();
+
+		return {
+			count: raw ? Number(raw.count) : 0,
+			lastUpdatedAt: raw?.lastUpdatedAt ?? null,
+		};
 	}
 
 	/**
 	 * ローカル絵文字の一覧を category, name の順で返す。
-	 * DB から全件を読むのは、件数か最終更新日時 (`getLocalEmojisStats()`) が変わったときだけにする。
+	 * DB から全件を読むのは、件数か最終更新日時が変わったときだけにする。件数と最終更新日時は毎回 DB から集計する。
 	 * 返す配列と要素は共有しているので、呼び出し側で書き換えないこと。
 	 */
 	@bindThis
 	public async getLocalEmojisSorted(): Promise<MiEmoji[]> {
-		const stats = await this.getLocalEmojisStats();
+		// 統計のキャッシュ (プロセスごとに 3 分) は使わず、DB から読む。
+		// 統計のキャッシュは、絵文字を変えたプロセスでしか捨てられない。クライアントが別のプロセスから
+		// 新しい統計を受け取って一覧を取りに来たとき、古い統計を鍵にすると古い一覧を返してしまう。
+		// クライアントは新しい統計と古い一覧を組にして保存し、次に絵文字が変わるまで取り直さない
+		const stats = await this.fetchLocalEmojisStats();
+		this.localEmojisStatsCache.set(stats);
 		const key = `${stats.count}:${stats.lastUpdatedAt?.getTime() ?? 'null'}`;
 
 		if (this.localEmojisSorted?.key === key) return this.localEmojisSorted.emojis;

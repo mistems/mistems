@@ -889,21 +889,29 @@ describe('CustomEmojiService', () => {
 			expect(actual.map(e => e.name)).toEqual(['a', 'b']);
 		});
 
-		test('統計のキャッシュが切れて件数が変わっていたら読み直す (別のプロセスで追加されたとき)', async () => {
-			vi.useFakeTimers({ toFake: ['Date'] });
+		test('別のプロセスで追加されても、統計のキャッシュが切れるのを待たずに読み直す', async () => {
 			await insert('a');
+			await service.getLocalEmojisStats();
 			await service.getLocalEmojisSorted();
 
 			// このプロセスのキャッシュは捨てずに追加する
 			await insert('b');
-			const stale = await service.getLocalEmojisSorted();
-			expect(stale.map(e => e.name)).toEqual(['a']);
-
-			// 統計のキャッシュ (3 分) が切れると、件数が変わったことに気づいて読み直す
-			vi.setSystemTime(Date.now() + 1000 * 60 * 4);
 			const actual = await service.getLocalEmojisSorted();
 
+			// 一覧は、クライアントが別のプロセスから受け取った新しい統計をキャッシュキーにして CDN に載る。
+			// 統計のキャッシュ (3 分) に頼ると、新しいキーで古い一覧を返してしまう
 			expect(actual.map(e => e.name)).toEqual(['a', 'b']);
+		});
+
+		test('一覧を読み直したら、このプロセスの統計のキャッシュも新しくする', async () => {
+			await insert('a');
+			await service.getLocalEmojisStats();
+
+			await insert('b');
+			await service.getLocalEmojisSorted();
+			const stats = await service.getLocalEmojisStats();
+
+			expect(stats.count).toBe(2);
 		});
 	});
 });
