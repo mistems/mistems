@@ -64,6 +64,7 @@ import { getAppearNote } from '@/utility/get-appear-note.js';
 import { serverContext, assertServerContext } from '@/server-context.js';
 import { $i } from '@/i.js';
 import { Paginator } from '@/utility/paginator.js';
+import { requestNoteCapture } from '@/composables/use-note-capture.js';
 
 // contextは非ログイン状態の情報しかないためログイン時は利用できない
 const CTX_NOTE = !$i && assertServerContext(serverContext, 'note') ? serverContext.note : null;
@@ -167,7 +168,10 @@ const nextRefetchAt = computed<number | null>(() => {
 async function refetchNote() {
 	if (note.value == null) return;
 	// notes/refetch は再取得ジョブを enqueue する。完了するとサーバが 'updated' を
-	// ストリーム配信し、MkNoteDetailed の note capture が notes/show を取り直して反映する。
+	// ストリーム配信し、MkNoteDetailed の note capture がリアクションを取り直して反映する。
+	// 投稿から時間がたったノートは自動では購読していないので、先に購読を始めさせる。
+	// (ストリームを使わない設定では、購読によって始まるポーリングで反映される)
+	requestNoteCapture(note.value.id);
 	await misskeyApi('notes/refetch', { noteId: note.value.id });
 	os.toast(i18n.ts.refetchQueued);
 }
