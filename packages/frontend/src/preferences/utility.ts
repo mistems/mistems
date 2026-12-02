@@ -206,7 +206,7 @@ export async function restoreFromCloudBackup() {
 	});
 	// MISTEMS: 最初の案 (2026-12-02) で作ったバックアップには aiscriptStorage の欄があるので、分けて書き戻す
 	const { profile, aiscriptStorage } = splitAiscriptStorage(backup as Record<string, unknown>);
-	restoreAiscriptStorage(aiscriptStorage);
+	onAiscriptStorageImported(restoreAiscriptStorage(aiscriptStorage));
 
 	if (_DEV_) console.log(profile);
 

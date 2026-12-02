@@ -204,9 +204,14 @@ function getIsLegacy(version: string | null): boolean {
 	}
 }
 
+// MISTEMS: セーブデータを読む間にもう一度始めたり、別の Play に移ったりしたら、古いほうは始めない
+let runSeq = 0;
+
 async function run() {
 	if (aiscript.value) aiscript.value.abort();
 	if (!flash.value) return;
+	const seq = ++runSeq;
+	const flashId = flash.value.id;
 
 	// 前回の root で MkAsUi がマウントされないよう、新しい root が作られるまで描画させない
 	root.value = undefined;
@@ -218,8 +223,8 @@ async function run() {
 	const { Interpreter, Parser, values } = (isLegacy ? (await import('@syuilo/aiscript-0-19-0')) : await import('@syuilo/aiscript')) as typeof import('@syuilo/aiscript');
 
 	// MISTEMS: 同期がオンなら、ほかの端末で保存したセーブデータを読んでから始める
-	await pullAiscriptStorageGroup('flash:' + flash.value.id);
-	if (!flash.value) return;
+	await pullAiscriptStorageGroup('flash:' + flashId);
+	if (seq !== runSeq || flash.value?.id !== flashId) return;
 
 	const parser = new Parser();
 

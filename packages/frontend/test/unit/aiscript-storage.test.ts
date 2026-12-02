@@ -105,6 +105,14 @@ describe('AiScript のセーブデータの領域', () => {
 		assert.strictEqual(getGroupModifiedAt('flash:f2'), 200);
 	});
 
+	test('変えた時刻は、端末の時計が遅れていても前の記録より進める', () => {
+		setGroupModifiedAt('flash:f1', 1000);
+		markGroupModified('flash:f1', 500);
+		assert.strictEqual(getGroupModifiedAt('flash:f1'), 1001);
+		markGroupModified('flash:f1', 2000);
+		assert.strictEqual(getGroupModifiedAt('flash:f1'), 2000);
+	});
+
 	test('端末の領域は、セーブデータがある領域と、時刻だけが残る (すべて消した) 領域の和', () => {
 		localStorage.setItem('aiscript:flash:f1:score', '1');
 		markGroupModified('flash:f2', 1);

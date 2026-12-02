@@ -244,18 +244,25 @@ async function forceCloudBackup() {
 }
 
 // MISTEMS: Play・プラグイン・ウィジェットのセーブデータの同期
-const aiscriptStorageSyncEnabled = computed(() => store.r.enableAiscriptStorageSync.value);
+// 同期をオンにしたアカウントと、今のアカウントが同じときだけオンと表示する (この端末でほかのアカウントがオンにしていても、このアカウントではオフ)
+const aiscriptStorageSyncEnabled = computed(() => store.r.aiscriptStorageSyncUserId.value === $i.id);
+let aiscriptStorageSyncBusy = false;
 
 async function changeAiscriptStorageSync(value: boolean) {
-	if (value) {
-		// キャンセルしたときに成功の印を出さないよう、promiseDialog は使わず、失敗したときだけ知らせる
-		try {
+	// オンにする間 (サーバーとのやり取りや選択のダイアログ) に、もう一度押されても重ねて動かさない
+	if (aiscriptStorageSyncBusy) return;
+	aiscriptStorageSyncBusy = true;
+	try {
+		if (value) {
+			// キャンセルしたときに成功の印を出さないよう、promiseDialog は使わず、失敗したときだけ知らせる
 			await enableAiscriptStorageSync();
-		} catch (err) {
-			os.alert({ type: 'error', text: String(err) });
+		} else {
+			disableAiscriptStorageSync();
 		}
-	} else {
-		disableAiscriptStorageSync();
+	} catch (err) {
+		os.alert({ type: 'error', text: String(err) });
+	} finally {
+		aiscriptStorageSyncBusy = false;
 	}
 }
 

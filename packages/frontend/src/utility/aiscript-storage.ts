@@ -93,9 +93,12 @@ export function setGroupModifiedAt(group: string, time: number): void {
 	localStorage.setItem(MODIFIED_AT_KEY, JSON.stringify({ ...readModifiedAt(), [group]: time }));
 }
 
-/** セーブデータを変えたときに呼ぶ */
+/**
+ * セーブデータを変えたときに呼ぶ。
+ * 時刻は前の記録より必ず進める。ほかの端末から取り込んだ時刻 (時計がずれた端末のもの) より端末の時計が遅れていても、変えたほうが新しいと扱われるように
+ */
 export function markGroupModified(group: string, now = Date.now()): void {
-	setGroupModifiedAt(group, now);
+	setGroupModifiedAt(group, Math.max(now, getGroupModifiedAt(group) + 1));
 }
 
 /** 端末の領域。セーブデータがある領域と、時刻だけが残る (すべて消した) 領域の和 */
