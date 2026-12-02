@@ -6,12 +6,19 @@
 import { afterEach, assert, beforeEach, describe, test, vi } from 'vitest';
 import {
 	AISCRIPT_STORAGE_FIELD,
+	clearAllAiscriptStorage,
 	collectAiscriptStorage,
-	getAiscriptStorageModifiedAt,
-	markAiscriptStorageModified,
+	collectGroup,
+	getGroupModifiedAt,
+	groupOfKey,
+	groupOfStorageKey,
+	listLocalGroups,
+	markGroupModified,
+	replaceGroup,
 	restoreAiscriptStorage,
+	setGroupModifiedAt,
 	splitAiscriptStorage,
-	withAiscriptStorageIfFits,
+	withAiscriptStorage,
 } from '@/utility/aiscript-storage.js';
 
 // テスト全体の localStorage のモック (test/setup.unit.ts) には length と key() がないので、ここでは本物と同じく列挙できるものに差し替える
@@ -27,7 +34,7 @@ function createStorage(): Storage {
 	};
 }
 
-describe('AiScript のセーブデータを設定のプロファイルと一緒に扱う', () => {
+describe('AiScript のセーブデータの領域', () => {
 	const original = globalThis.localStorage;
 
 	beforeEach(() => {
@@ -38,99 +45,119 @@ describe('AiScript のセーブデータを設定のプロファイルと一緒�
 		vi.stubGlobal('localStorage', original);
 	});
 
-	test('Play・プラグイン・ウィジェットのセーブデータだけを集める', () => {
-		window.localStorage.setItem('aiscript:flash:f1:score', '10');
-		window.localStorage.setItem('aiscript:plugins:p1:count', '"a"');
-		window.localStorage.setItem('aiscript:widget:memo', '{"x":1}');
-		window.localStorage.setItem('preferences', '{}');
-		window.localStorage.setItem('account', '{}');
+	test('キーから領域を決める (キーに : が含まれても先頭の決まった部分だけで決まる)', () => {
+		assert.strictEqual(groupOfKey('aiscript:flash:f1:score'), 'flash:f1');
+		assert.strictEqual(groupOfKey('aiscript:flash:f1:a:b'), 'flash:f1');
+		assert.strictEqual(groupOfKey('aiscript:plugins:p1:count'), 'plugins:p1');
+		assert.strictEqual(groupOfKey('aiscript:widget:memo'), 'widget');
+		assert.strictEqual(groupOfKey('aiscript:widget:a:b'), 'widget');
+		assert.isNull(groupOfKey('aiscript:unknown:x'));
+		assert.isNull(groupOfKey('preferences'));
+	});
+
+	test('storageKey から領域を決める', () => {
+		assert.strictEqual(groupOfStorageKey('flash:f1'), 'flash:f1');
+		assert.strictEqual(groupOfStorageKey('plugins:p1'), 'plugins:p1');
+		assert.strictEqual(groupOfStorageKey('widget'), 'widget');
+		assert.isNull(groupOfStorageKey('unknown'));
+	});
+
+	test('セーブデータを集める (全体と領域ごと)', () => {
+		localStorage.setItem('aiscript:flash:f1:score', '10');
+		localStorage.setItem('aiscript:flash:f2:score', '20');
+		localStorage.setItem('aiscript:widget:memo', '"m"');
+		localStorage.setItem('preferences', '{}');
 
 		assert.deepStrictEqual(collectAiscriptStorage(), {
 			'aiscript:flash:f1:score': '10',
-			'aiscript:plugins:p1:count': '"a"',
-			'aiscript:widget:memo': '{"x":1}',
+			'aiscript:flash:f2:score': '20',
+			'aiscript:widget:memo': '"m"',
 		});
+		assert.deepStrictEqual(collectGroup('flash:f1'), { 'aiscript:flash:f1:score': '10' });
 	});
 
-	test('書き戻すときは、バックアップにあるキーを上書きし、この端末だけのキーは残す', () => {
-		window.localStorage.setItem('aiscript:flash:f1:score', '1');
-		window.localStorage.setItem('aiscript:flash:local-only:score', '5');
+	test('領域を置き換える (領域の中の古いキーは消し、ほかの領域とほかの領域のキーは書かない)', () => {
+		localStorage.setItem('aiscript:flash:f1:old', '1');
+		localStorage.setItem('aiscript:flash:f2:keep', '2');
 
-		restoreAiscriptStorage({
+		replaceGroup('flash:f1', {
+			'aiscript:flash:f1:new': '3',
+			'aiscript:flash:f2:intruder': '4',
+		});
+
+		assert.isNull(localStorage.getItem('aiscript:flash:f1:old'));
+		assert.strictEqual(localStorage.getItem('aiscript:flash:f1:new'), '3');
+		assert.strictEqual(localStorage.getItem('aiscript:flash:f2:keep'), '2');
+		assert.isNull(localStorage.getItem('aiscript:flash:f2:intruder'));
+	});
+
+	test('空のデータで置き換えると、領域のキーがすべて消える', () => {
+		localStorage.setItem('aiscript:flash:f1:score', '1');
+		replaceGroup('flash:f1', {});
+		assert.deepStrictEqual(collectGroup('flash:f1'), {});
+	});
+
+	test('領域ごとの変えた時刻を記録する (記録がなければ 0)', () => {
+		assert.strictEqual(getGroupModifiedAt('flash:f1'), 0);
+		setGroupModifiedAt('flash:f1', 100);
+		markGroupModified('flash:f2', 200);
+		assert.strictEqual(getGroupModifiedAt('flash:f1'), 100);
+		assert.strictEqual(getGroupModifiedAt('flash:f2'), 200);
+	});
+
+	test('端末の領域は、セーブデータがある領域と、時刻だけが残る (すべて消した) 領域の和', () => {
+		localStorage.setItem('aiscript:flash:f1:score', '1');
+		markGroupModified('flash:f2', 1);
+		assert.deepStrictEqual(listLocalGroups().sort(), ['flash:f1', 'flash:f2']);
+	});
+
+	test('すべて消すと、セーブデータと時刻の記録がなくなる', () => {
+		localStorage.setItem('aiscript:flash:f1:score', '1');
+		localStorage.setItem('preferences', '{}');
+		markGroupModified('flash:f1', 1);
+		clearAllAiscriptStorage();
+		assert.deepStrictEqual(collectAiscriptStorage(), {});
+		assert.strictEqual(getGroupModifiedAt('flash:f1'), 0);
+		assert.strictEqual(localStorage.getItem('preferences'), '{}');
+	});
+
+	test('ファイルから書き戻すときは上書きと足し込みにし、書き戻した領域を返す', () => {
+		localStorage.setItem('aiscript:flash:f1:score', '1');
+		localStorage.setItem('aiscript:flash:local:score', '5');
+
+		const groups = restoreAiscriptStorage({
 			'aiscript:flash:f1:score': '10',
 			'aiscript:widget:memo': '"hello"',
-		});
-
-		assert.strictEqual(window.localStorage.getItem('aiscript:flash:f1:score'), '10');
-		assert.strictEqual(window.localStorage.getItem('aiscript:widget:memo'), '"hello"');
-		assert.strictEqual(window.localStorage.getItem('aiscript:flash:local-only:score'), '5');
-	});
-
-	test('AiScript のセーブデータ以外のキーや、文字列でない値は書き戻さない', () => {
-		restoreAiscriptStorage({
 			'preferences': '{"evil":true}',
-			'aiscript:flash:f1:score': 10,
-			'aiscript:flash:f1:name': '"ok"',
+			'aiscript:flash:f1:number': 10,
 		});
 
-		assert.isNull(window.localStorage.getItem('preferences'));
-		assert.isNull(window.localStorage.getItem('aiscript:flash:f1:score'));
-		assert.strictEqual(window.localStorage.getItem('aiscript:flash:f1:name'), '"ok"');
+		assert.strictEqual(localStorage.getItem('aiscript:flash:f1:score'), '10');
+		assert.strictEqual(localStorage.getItem('aiscript:widget:memo'), '"hello"');
+		assert.strictEqual(localStorage.getItem('aiscript:flash:local:score'), '5');
+		assert.isNull(localStorage.getItem('preferences'));
+		assert.isNull(localStorage.getItem('aiscript:flash:f1:number'));
+		assert.deepStrictEqual(groups.sort(), ['flash:f1', 'widget']);
 	});
 
 	test('オブジェクトでないものは書き戻さない (古いファイルや壊れたファイル)', () => {
-		restoreAiscriptStorage(undefined);
-		restoreAiscriptStorage(null);
-		restoreAiscriptStorage('aiscript:flash:f1:score');
-		restoreAiscriptStorage(['aiscript:flash:f1:score']);
-		assert.strictEqual(window.localStorage.length, 0);
+		assert.deepStrictEqual(restoreAiscriptStorage(undefined), []);
+		assert.deepStrictEqual(restoreAiscriptStorage(null), []);
+		assert.deepStrictEqual(restoreAiscriptStorage(['aiscript:flash:f1:score']), []);
+		assert.strictEqual(localStorage.length, 0);
 	});
 
 	test('読み込んだ JSON から、プロファイルとセーブデータを分ける', () => {
 		const { profile, aiscriptStorage } = splitAiscriptStorage({
 			id: 'p', name: 'main', [AISCRIPT_STORAGE_FIELD]: { 'aiscript:widget:memo': '1' },
 		});
-
 		assert.deepStrictEqual(profile, { id: 'p', name: 'main' });
 		assert.deepStrictEqual(aiscriptStorage, { 'aiscript:widget:memo': '1' });
 	});
 
-	test('セーブデータの欄がない古いファイルは、プロファイルをそのまま返す', () => {
-		const { profile, aiscriptStorage } = splitAiscriptStorage({ id: 'p', name: 'main' });
-
-		assert.deepStrictEqual(profile, { id: 'p', name: 'main' });
-		assert.isUndefined(aiscriptStorage);
-	});
-
-	test('大きさの上限に収まれば、プロファイルにセーブデータを足す', () => {
-		window.localStorage.setItem('aiscript:flash:f1:score', '10');
-
-		const { value, included } = withAiscriptStorageIfFits({ id: 'p' }, 1024);
-
-		assert.isTrue(included);
-		assert.deepStrictEqual(value, { id: 'p', [AISCRIPT_STORAGE_FIELD]: { 'aiscript:flash:f1:score': '10' } });
-	});
-
-	test('大きさの上限を超えるなら、セーブデータを足さずにプロファイルだけを返す', () => {
-		window.localStorage.setItem('aiscript:flash:f1:big', '"' + 'あ'.repeat(400) + '"');
-
-		const { value, included } = withAiscriptStorageIfFits({ id: 'p' }, 1024);
-
-		assert.isFalse(included);
-		assert.deepStrictEqual(value, { id: 'p' });
-	});
-
-	test('セーブデータがなければ、欄を足さない', () => {
-		const { value, included } = withAiscriptStorageIfFits({ id: 'p' }, 1024);
-
-		assert.isTrue(included);
-		assert.deepStrictEqual(value, { id: 'p' });
-	});
-
-	test('セーブデータを変えた時刻を覚える', () => {
-		const before = getAiscriptStorageModifiedAt();
-		markAiscriptStorageModified();
-		assert.isAtLeast(getAiscriptStorageModifiedAt(), before);
-		assert.isAbove(getAiscriptStorageModifiedAt(), 0);
+	test('エクスポートでは、セーブデータがあるときだけ欄を足す', () => {
+		assert.deepStrictEqual(withAiscriptStorage({ id: 'p' }), { id: 'p' });
+		localStorage.setItem('aiscript:flash:f1:score', '10');
+		assert.deepStrictEqual(withAiscriptStorage({ id: 'p' }), { id: 'p', [AISCRIPT_STORAGE_FIELD]: { 'aiscript:flash:f1:score': '10' } });
 	});
 });

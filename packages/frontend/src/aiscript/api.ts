@@ -11,7 +11,7 @@ import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { $i } from '@/i.js';
 import { miLocalStorage } from '@/local-storage.js';
-import { markAiscriptStorageModified } from '@/utility/aiscript-storage.js';
+import { onAiscriptStorageChanged } from '@/utility/aiscript-storage-sync.js';
 import { customEmojis } from '@/custom-emojis.js';
 
 const DIALOG_TYPES = [
@@ -165,8 +165,8 @@ export function createAiScriptEnv(opts: { storageKey: string, token?: string }) 
 			utils.assertString(key);
 			utils.expectAny(value);
 			miLocalStorage.setItem(`aiscript:${opts.storageKey}:${key.value}`, JSON.stringify(utils.valToJs(value)));
-			// MISTEMS: セーブデータは設定のバックアップに含めるので、自動バックアップに変わったことを知らせる
-			markAiscriptStorageModified();
+			// MISTEMS: セーブデータを変えた時刻を記録し、同期がオンならほかの端末へ送る予定にする
+			onAiscriptStorageChanged(opts.storageKey);
 			return values.NULL;
 		}),
 		'Mk:load': values.FN_NATIVE(([key]) => {
@@ -176,7 +176,7 @@ export function createAiScriptEnv(opts: { storageKey: string, token?: string }) 
 		'Mk:remove': values.FN_NATIVE(([key]) => {
 			utils.assertString(key);
 			miLocalStorage.removeItem(`aiscript:${opts.storageKey}:${key.value}`);
-			markAiscriptStorageModified();
+			onAiscriptStorageChanged(opts.storageKey);
 			return values.NULL;
 		}),
 		'Mk:url': values.FN_NATIVE(() => {

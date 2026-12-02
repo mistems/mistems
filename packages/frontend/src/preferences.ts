@@ -6,7 +6,6 @@
 import { createVisibilityAwareInterval } from '@@/js/interval.js';
 import type { StorageProvider } from '@/preferences/manager.js';
 import { cloudBackup } from '@/preferences/utility.js';
-import { getAiscriptStorageModifiedAt } from '@/utility/aiscript-storage.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { isSameScope, PreferencesManager } from '@/preferences/manager.js';
 import { store } from '@/store.js';
@@ -150,8 +149,7 @@ let latestBackupAt = 0;
 createVisibilityAwareInterval(() => {
 	if ($i == null) return;
 	if (!store.s.enablePreferencesAutoCloudBackup) return;
-	// MISTEMS: AiScript のセーブデータもバックアップに含めるので、セーブデータを変えたときもバックアップする
-	if (Math.max(prefer.profile.modifiedAt, getAiscriptStorageModifiedAt()) <= latestBackupAt) return;
+	if (prefer.profile.modifiedAt <= latestBackupAt) return;
 
 	cloudBackup().then(() => {
 		latestBackupAt = Date.now();

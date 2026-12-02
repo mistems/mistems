@@ -72,6 +72,7 @@ import type { Interpreter } from '@syuilo/aiscript';
 import MkButton from '@/components/MkButton.vue';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
+import { pullAiscriptStorageGroup } from '@/utility/aiscript-storage-sync.js';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 import MkAsUi from '@/components/MkAsUi.vue';
@@ -215,6 +216,10 @@ async function run() {
 	const isLegacy = getIsLegacy(version);
 
 	const { Interpreter, Parser, values } = (isLegacy ? (await import('@syuilo/aiscript-0-19-0')) : await import('@syuilo/aiscript')) as typeof import('@syuilo/aiscript');
+
+	// MISTEMS: 同期がオンなら、ほかの端末で保存したセーブデータを読んでから始める
+	await pullAiscriptStorageGroup('flash:' + flash.value.id);
+	if (!flash.value) return;
 
 	const parser = new Parser();
 

@@ -15,7 +15,8 @@ import { store } from '@/store.js';
 import { $i } from '@/i.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { unisonReload } from '@/utility/unison-reload.js';
-import { restoreAiscriptStorage, splitAiscriptStorage, withAiscriptStorageIfFits } from '@/utility/aiscript-storage.js';
+import { restoreAiscriptStorage, splitAiscriptStorage, withAiscriptStorage } from '@/utility/aiscript-storage.js';
+import { onAiscriptStorageImported } from '@/utility/aiscript-storage-sync.js';
 
 function canAutoBackup() {
 	return prefer.profile.name != null && prefer.profile.name.trim() !== '';
@@ -111,15 +112,10 @@ async function renameProfile() {
 	prefer.renameProfile(name);
 }
 
-// MISTEMS: エクスポートとクラウドバックアップに、AiScript のセーブデータ (Play・プラグイン・ウィジェット) を含める
-// API が受け取れる大きさ (1MB) から、ほかの引数の分を引いた値
-const CLOUD_BACKUP_MAX_BYTES = 1000 * 1000;
-// 自動バックアップは定期的に動くので、大きすぎると知らせるのはページを開いている間に 1 回だけにする
-let warnedAiscriptStorageTooLarge = false;
-
+// MISTEMS: ファイルへのエクスポートとインポートに、AiScript のセーブデータ (Play・プラグイン・ウィジェット) を含める (ユーザーが自分で操作するものなので)
 function exportCurrentProfile() {
 	const p = prefer.profile;
-	const { value } = withAiscriptStorageIfFits(p, Number.POSITIVE_INFINITY);
+	const value = withAiscriptStorage(p);
 	const txtBlob = new Blob([JSON.stringify(value)], { type: 'text/plain' });
 	const dummya = window.document.createElement('a');
 	dummya.href = URL.createObjectURL(txtBlob);
@@ -137,7 +133,7 @@ function importProfile() {
 		const file = input.files[0];
 		const txt = await file.text();
 		const { profile, aiscriptStorage } = splitAiscriptStorage(JSON.parse(txt) as PreferencesProfile);
-		restoreAiscriptStorage(aiscriptStorage);
+		onAiscriptStorageImported(restoreAiscriptStorage(aiscriptStorage));
 
 		miLocalStorage.setItem('preferences', JSON.stringify(profile));
 		miLocalStorage.setItem('hidePreferencesRestoreSuggestion', 'true');
@@ -154,17 +150,11 @@ export async function cloudBackup() {
 		throw new Error('cannot auto backup for this profile');
 	}
 
-	const { value, included } = withAiscriptStorageIfFits(prefer.profile, CLOUD_BACKUP_MAX_BYTES);
 	await misskeyApi('i/registry/set', {
 		scope: ['client', 'preferences', 'backups'],
 		key: prefer.profile.name,
-		value,
+		value: prefer.profile,
 	});
-
-	if (!included && !warnedAiscriptStorageTooLarge) {
-		warnedAiscriptStorageTooLarge = true;
-		os.toast(i18n.ts._preferencesBackup.aiscriptStorageTooLargeForBackup);
-	}
 }
 
 export async function listCloudBackups() {
@@ -201,7 +191,7 @@ export async function restoreFromCloudBackup() {
 
 	const select = await os.select({
 		title: i18n.ts._preferencesBackup.selectBackupToRestore,
-		text: 'ℹ️ ' + i18n.ts._preferencesProfile.shareSameProfileBetweenDevicesIsNotRecommended + ' ' + i18n.ts._preferencesProfile.useSyncBetweenDevicesOptionIfYouWantToSyncSetting,
+		text: 'ℹ️ ' + i18n.ts._preferencesProfile.shareSameProfileBetweenDevicesIsNotRecommended + ' ' + i18n.ts._preferencesProfile.useSyncBetweenDevicesOptionIfYouWantToSyncSetting + '\n' + i18n.ts._mistemsAiscriptStorage.backupIsNotSync,
 		items: backups.map(backup => ({
 			label: backup.name,
 			value: backup.name,
@@ -214,6 +204,7 @@ export async function restoreFromCloudBackup() {
 		scope: ['client', 'preferences', 'backups'],
 		key: select.result,
 	});
+	// MISTEMS: 最初の案 (2026-12-02) で作ったバックアップには aiscriptStorage の欄があるので、分けて書き戻す
 	const { profile, aiscriptStorage } = splitAiscriptStorage(backup as Record<string, unknown>);
 	restoreAiscriptStorage(aiscriptStorage);
 

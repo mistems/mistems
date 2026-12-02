@@ -110,6 +110,11 @@ export const store = markRaw(new Pizzax('base', {
 		where: 'device',
 		default: false,
 	},
+	// MISTEMS: Play・プラグイン・ウィジェットのセーブデータを、端末の間で同期する (utility/aiscript-storage-sync.ts)
+	enableAiscriptStorageSync: {
+		where: 'device',
+		default: false,
+	},
 	showPreferencesAutoCloudBackupSuggestion: {
 		where: 'device',
 		default: true,
