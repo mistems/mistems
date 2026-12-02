@@ -6376,6 +6376,10 @@ export interface Locale extends ILocale {
          * 設定の強制バックアップ
          */
         "forceBackup": string;
+        /**
+         * Play・プラグイン・ウィジェットのセーブデータが大きすぎるため、設定だけをバックアップしました。セーブデータも残すには、設定のプロファイルをエクスポートしてください。
+         */
+        "aiscriptStorageTooLargeForBackup": string;
     };
     "_followApproval": {
         /**

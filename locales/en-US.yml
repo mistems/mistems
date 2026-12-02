@@ -1597,6 +1597,7 @@ _preferencesBackup:
   autoPreferencesBackupIsNotEnabledForThisDevice: "Settings auto backup is not enabled on this device."
   backupFound: "Settings backup is found"
   forceBackup: "Force a backup of settings"
+  aiscriptStorageTooLargeForBackup: "The save data of Plays, plugins and widgets is too large, so only the settings were backed up. Export the preferences profile to keep the save data as well."
 _followApproval:
   groupTitle: "Follow approvals"
   inactiveDescription: "Since all follow requests will require approval, time-based settings will not apply. If you disable the follow approval, the following settings will apply once again."

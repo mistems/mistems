@@ -1607,6 +1607,7 @@ _preferencesBackup:
   autoPreferencesBackupIsNotEnabledForThisDevice: "このデバイスで設定の自動バックアップは有効になっていません。"
   backupFound: "設定のバックアップが見つかりました"
   forceBackup: "設定の強制バックアップ"
+  aiscriptStorageTooLargeForBackup: "Play・プラグイン・ウィジェットのセーブデータが大きすぎるため、設定だけをバックアップしました。セーブデータも残すには、設定のプロファイルをエクスポートしてください。"
 
 _followApproval:
   groupTitle: "フォロー承認"

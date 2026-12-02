@@ -15,6 +15,7 @@ import { store } from '@/store.js';
 import { $i } from '@/i.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { unisonReload } from '@/utility/unison-reload.js';
+import { restoreAiscriptStorage, splitAiscriptStorage, withAiscriptStorageIfFits } from '@/utility/aiscript-storage.js';
 
 function canAutoBackup() {
 	return prefer.profile.name != null && prefer.profile.name.trim() !== '';
@@ -110,9 +111,16 @@ async function renameProfile() {
 	prefer.renameProfile(name);
 }
 
+// MISTEMS: エクスポートとクラウドバックアップに、AiScript のセーブデータ (Play・プラグイン・ウィジェット) を含める
+// API が受け取れる大きさ (1MB) から、ほかの引数の分を引いた値
+const CLOUD_BACKUP_MAX_BYTES = 1000 * 1000;
+// 自動バックアップは定期的に動くので、大きすぎると知らせるのはページを開いている間に 1 回だけにする
+let warnedAiscriptStorageTooLarge = false;
+
 function exportCurrentProfile() {
 	const p = prefer.profile;
-	const txtBlob = new Blob([JSON.stringify(p)], { type: 'text/plain' });
+	const { value } = withAiscriptStorageIfFits(p, Number.POSITIVE_INFINITY);
+	const txtBlob = new Blob([JSON.stringify(value)], { type: 'text/plain' });
 	const dummya = window.document.createElement('a');
 	dummya.href = URL.createObjectURL(txtBlob);
 	dummya.download = `${p.name || p.id}.misskeypreferences`;
@@ -128,7 +136,8 @@ function importProfile() {
 
 		const file = input.files[0];
 		const txt = await file.text();
-		const profile = JSON.parse(txt) as PreferencesProfile;
+		const { profile, aiscriptStorage } = splitAiscriptStorage(JSON.parse(txt) as PreferencesProfile);
+		restoreAiscriptStorage(aiscriptStorage);
 
 		miLocalStorage.setItem('preferences', JSON.stringify(profile));
 		miLocalStorage.setItem('hidePreferencesRestoreSuggestion', 'true');
@@ -145,11 +154,17 @@ export async function cloudBackup() {
 		throw new Error('cannot auto backup for this profile');
 	}
 
+	const { value, included } = withAiscriptStorageIfFits(prefer.profile, CLOUD_BACKUP_MAX_BYTES);
 	await misskeyApi('i/registry/set', {
 		scope: ['client', 'preferences', 'backups'],
 		key: prefer.profile.name,
-		value: prefer.profile,
+		value,
 	});
+
+	if (!included && !warnedAiscriptStorageTooLarge) {
+		warnedAiscriptStorageTooLarge = true;
+		os.toast(i18n.ts._preferencesBackup.aiscriptStorageTooLargeForBackup);
+	}
 }
 
 export async function listCloudBackups() {
@@ -195,10 +210,12 @@ export async function restoreFromCloudBackup() {
 	if (select.canceled) return;
 	if (select.result == null) return;
 
-	const profile = await misskeyApi('i/registry/get', {
+	const backup = await misskeyApi('i/registry/get', {
 		scope: ['client', 'preferences', 'backups'],
 		key: select.result,
 	});
+	const { profile, aiscriptStorage } = splitAiscriptStorage(backup as Record<string, unknown>);
+	restoreAiscriptStorage(aiscriptStorage);
 
 	if (_DEV_) console.log(profile);
 
