@@ -15,6 +15,8 @@ import { store } from '@/store.js';
 import { $i } from '@/i.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { unisonReload } from '@/utility/unison-reload.js';
+import { restoreAiscriptStorage, splitAiscriptStorage, withAiscriptStorage } from '@/utility/aiscript-storage.js';
+import { onAiscriptStorageImported } from '@/utility/aiscript-storage-sync.js';
 
 function canAutoBackup() {
 	return prefer.profile.name != null && prefer.profile.name.trim() !== '';
@@ -110,9 +112,11 @@ async function renameProfile() {
 	prefer.renameProfile(name);
 }
 
+// MISTEMS: ファイルへのエクスポートとインポートに、AiScript のセーブデータ (Play・プラグイン・ウィジェット) を含める (ユーザーが自分で操作するものなので)
 function exportCurrentProfile() {
 	const p = prefer.profile;
-	const txtBlob = new Blob([JSON.stringify(p)], { type: 'text/plain' });
+	const value = withAiscriptStorage(p);
+	const txtBlob = new Blob([JSON.stringify(value)], { type: 'text/plain' });
 	const dummya = window.document.createElement('a');
 	dummya.href = URL.createObjectURL(txtBlob);
 	dummya.download = `${p.name || p.id}.misskeypreferences`;
@@ -128,7 +132,8 @@ function importProfile() {
 
 		const file = input.files[0];
 		const txt = await file.text();
-		const profile = JSON.parse(txt) as PreferencesProfile;
+		const { profile, aiscriptStorage } = splitAiscriptStorage(JSON.parse(txt) as PreferencesProfile);
+		onAiscriptStorageImported(restoreAiscriptStorage(aiscriptStorage));
 
 		miLocalStorage.setItem('preferences', JSON.stringify(profile));
 		miLocalStorage.setItem('hidePreferencesRestoreSuggestion', 'true');
@@ -186,7 +191,7 @@ export async function restoreFromCloudBackup() {
 
 	const select = await os.select({
 		title: i18n.ts._preferencesBackup.selectBackupToRestore,
-		text: 'ℹ️ ' + i18n.ts._preferencesProfile.shareSameProfileBetweenDevicesIsNotRecommended + ' ' + i18n.ts._preferencesProfile.useSyncBetweenDevicesOptionIfYouWantToSyncSetting,
+		text: 'ℹ️ ' + i18n.ts._preferencesProfile.shareSameProfileBetweenDevicesIsNotRecommended + ' ' + i18n.ts._preferencesProfile.useSyncBetweenDevicesOptionIfYouWantToSyncSetting + '\n' + i18n.ts._mistemsAiscriptStorage.backupIsNotSync,
 		items: backups.map(backup => ({
 			label: backup.name,
 			value: backup.name,
@@ -195,10 +200,13 @@ export async function restoreFromCloudBackup() {
 	if (select.canceled) return;
 	if (select.result == null) return;
 
-	const profile = await misskeyApi('i/registry/get', {
+	const backup = await misskeyApi('i/registry/get', {
 		scope: ['client', 'preferences', 'backups'],
 		key: select.result,
 	});
+	// MISTEMS: 最初の案 (2026-12-02) で作ったバックアップには aiscriptStorage の欄があるので、分けて書き戻す
+	const { profile, aiscriptStorage } = splitAiscriptStorage(backup as Record<string, unknown>);
+	onAiscriptStorageImported(restoreAiscriptStorage(aiscriptStorage));
 
 	if (_DEV_) console.log(profile);
 
