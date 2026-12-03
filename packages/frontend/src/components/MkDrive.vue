@@ -272,7 +272,10 @@ const filesTimeline = makeDateGroupedTimelineComputedRef(filesPaginator.items, '
 const shouldBeGroupedByDate = computed(() => ['+createdAt', '-createdAt'].includes(sortModeSelect.value));
 
 watch(folder, () => {
-	if (isEditMode.value) selectedFiles.value = [];
+	// フォルダ切替時は前フォルダで選択した項目を持ち越さない
+	selectedFiles.value = [];
+	selectedFolders.value = [];
+	isRootSelected.value = false;
 	emit('cd', folder.value);
 });
 watch(sortModeSelect, () => {
