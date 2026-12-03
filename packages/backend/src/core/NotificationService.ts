@@ -63,7 +63,7 @@ export class NotificationService implements OnApplicationShutdown {
 
 		if (latestNotificationId == null) return;
 
-		this.redisClient.set(`latestReadNotification:${userId}`, latestNotificationId);
+		await this.redisClient.set(`latestReadNotification:${userId}`, latestNotificationId);
 
 		if (force || latestReadNotificationId == null || (this.compareXListIds(latestReadNotificationId, latestNotificationId) < 0)) {
 			return this.postReadAllNotifications(userId);
