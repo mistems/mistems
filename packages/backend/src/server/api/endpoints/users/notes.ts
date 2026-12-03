@@ -109,6 +109,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					withChannelNotes: ps.withChannelNotes,
 					withFiles: ps.withFiles,
 					withRenotes: ps.withRenotes,
+					withReplies: ps.withReplies,
 				}, me);
 
 				return await this.noteEntityService.packMany(timeline, me);
@@ -150,6 +151,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					withChannelNotes: ps.withChannelNotes,
 					withFiles: ps.withFiles,
 					withRenotes: ps.withRenotes,
+					withReplies: ps.withReplies,
 				}, me),
 			});
 
@@ -165,6 +167,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		withChannelNotes: boolean,
 		withFiles: boolean,
 		withRenotes: boolean,
+		withReplies: boolean,
 	}, me: MiLocalUser | null) {
 		const mutingChannelIds = me
 			? await this.channelMutingService
@@ -219,6 +222,14 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 		if (ps.withFiles) {
 			query.andWhere('note.fileIds != \'{}\'');
+		}
+
+		// FTT の userTimeline と同じく、他人への返信は withReplies のときだけ含める (自分への返信は含める)
+		if (!ps.withReplies) {
+			query.andWhere(new Brackets(qb => {
+				qb.orWhere('note.replyId IS NULL');
+				qb.orWhere('note.replyUserId = note.userId');
+			}));
 		}
 
 		if (ps.withRenotes === false) {

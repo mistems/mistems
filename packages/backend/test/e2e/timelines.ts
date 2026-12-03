@@ -2802,8 +2802,6 @@ describe('Timelines', () => {
 			});
 
 			test('[withReplies: false] 他人への返信が含まれない', async () => {
-				/* FIXME: https://github.com/misskey-dev/misskey/issues/12065 */ if (!enableFanoutTimeline) return;
-
 				const [alice, bob, carol] = await Promise.all([signup(), signup(), signup()]);
 
 				const carolNote = await post(carol, { text: 'hi' });
