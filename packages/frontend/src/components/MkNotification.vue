@@ -79,7 +79,10 @@ SPDX-License-Identifier: AGPL-3.0-only
 			<span v-else-if="notification.type === 'reaction:grouped'">{{ i18n.tsx._notification.reactedBySomeUsers({ n: getActualReactedUsersCount(notification) }) }}</span>
 			<span v-else-if="notification.type === 'renote:grouped'">{{ i18n.tsx._notification.renotedBySomeUsers({ n: notification.users.length }) }}</span>
 			<span v-else-if="notification.type === 'app'">{{ notification.header }}</span>
-			<MkTime v-if="withTime" :time="notification.createdAt" :class="$style.headerTime"/>
+			<!-- MISTEMS: 時刻から通知のメニュー (その時刻をタイムマシンで見る・通知を消す) を出す。クリックでも右クリックでも同じメニューを出す。
+			     メニューの項目がない通知 (タイムマシンが使えず、消せもしない) は、押せないただの時刻にする -->
+			<button v-if="withTime && hasTimeMenu" class="_button" :class="[$style.headerTime, $style.headerTimeButton]" @click="onTimeClick" @contextmenu="onTimeContextmenu"><MkTime :time="notification.createdAt"/></button>
+			<MkTime v-else-if="withTime" :time="notification.createdAt" :class="$style.headerTime"/>
 		</header>
 		<div>
 			<MkA v-if="notification.type === 'reaction' || notification.type === 'reaction:grouped'" :class="$style.text" :to="notePage(notification.note)" :title="getNoteSummary(notification.note)">
@@ -176,7 +179,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import * as Misskey from 'misskey-js';
 import MkReactionIcon from '@/components/MkReactionIcon.vue';
 import MkButton from '@/components/MkButton.vue';
@@ -186,6 +189,9 @@ import { userPage } from '@@/js/user.js';
 import { i18n } from '@/i18n.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { ensureSignin } from '@/i.js';
+import * as os from '@/os.js';
+import { useRouter } from '@/router.js';
+import { getNotificationMenu } from '@/utility/get-notification-menu.js';
 
 const $i = ensureSignin();
 
@@ -199,6 +205,37 @@ const props = withDefaults(defineProps<{
 	full: false,
 	contentVisibilityAuto: true,
 });
+
+const emit = defineEmits<{
+	// 時刻のメニューから通知を消したとき (一覧から取り除くため)
+	(ev: 'deleted'): void;
+}>();
+
+const router = useRouter();
+
+function getTimeMenu() {
+	return getNotificationMenu(props.notification, {
+		router,
+		onDeleted: () => emit('deleted'),
+	});
+}
+
+const hasTimeMenu = computed(() => getTimeMenu().length > 0);
+
+// クリック (キーボードの Enter を含む) では時刻に添えて出す。
+// os.contextMenu は右クリックメニューの設定がブラウザのものだと何も出さないので、クリックでは使わない
+function onTimeClick(ev: PointerEvent) {
+	os.popupMenu(getTimeMenu(), ev.currentTarget as HTMLElement);
+}
+
+function onTimeContextmenu(ev: PointerEvent) {
+	const selection = window.getSelection();
+	if (selection && selection.toString() !== '') return;
+	// ページ全体の右クリックメニュー (ウィンドウで開くなど) まで伝えない。
+	// ブラウザのメニューを止める (preventDefault) のは、メニューを出すときに os.contextMenu が行う
+	ev.stopPropagation();
+	os.contextMenu(getTimeMenu(), ev);
+}
 
 type ExportCompletedNotification = Misskey.entities.Notification & { type: 'exportCompleted' };
 
@@ -415,6 +452,11 @@ function getActualReactedUsersCount(notification: Misskey.entities.Notification)
 .headerTime {
 	margin-left: auto;
 	font-size: 0.9em;
+}
+
+.headerTimeButton {
+	color: inherit;
+	cursor: pointer;
 }
 
 .text {
