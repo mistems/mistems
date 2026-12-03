@@ -126,11 +126,14 @@ async function chooseList(ev: PointerEvent): Promise<void> {
 }
 
 async function chooseAntenna(ev: PointerEvent): Promise<void> {
+	// 未読の印を最新にするため、メニューを開くたびに取り直す
+	antennasCache.delete();
 	const antennas = await antennasCache.fetch();
 	const items: (MenuItem | undefined)[] = [
 		...antennas.map(antenna => ({
 			type: 'link' as const,
 			text: antenna.name,
+			caption: antenna.isActive ? null : i18n.ts.antennaInactive,
 			indicate: antenna.hasUnreadNote,
 			to: `/timeline/antenna/${antenna.id}`,
 		})),

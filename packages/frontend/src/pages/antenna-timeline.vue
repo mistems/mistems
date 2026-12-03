@@ -19,7 +19,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, ref, useTemplateRef, provide } from 'vue';
+import { computed, watch, ref, useTemplateRef, provide, onActivated, onDeactivated, onBeforeUnmount } from 'vue';
 import * as Misskey from 'misskey-js';
 import type { MenuItem } from '@/types/menu.js';
 import MkStreamingNotesTimeline from '@/components/MkStreamingNotesTimeline.vue';
@@ -50,10 +50,13 @@ function settings() {
 }
 
 async function chooseAntenna(ev: PointerEvent): Promise<void> {
+	// 未読の印を最新にするため、メニューを開くたびに取り直す
+	antennasCache.delete();
 	const antennas = await antennasCache.fetch();
 	const items: (MenuItem | undefined)[] = [
 		...antennas.map(x => ({
 			text: x.name,
+			caption: x.isActive ? null : i18n.ts.antennaInactive,
 			indicate: x.hasUnreadNote,
 			action: () => {
 				router.push('/timeline/antenna/:antennaId', {
@@ -75,11 +78,42 @@ async function chooseAntenna(ev: PointerEvent): Promise<void> {
 	os.popupMenu(items.filter(i => i != null), ev.currentTarget ?? ev.target);
 }
 
+// アンテナのノートを取得するとサーバーで既読 (と休止の解除) になるので、キャッシュの一覧にも反映する
+function markAsReadInCache(antennaId: string) {
+	const cached = antennasCache.value.value;
+	if (cached == null) return;
+	antennasCache.set(cached.map(x => x.id === antennaId ? { ...x, hasUnreadNote: false, isActive: true } : x));
+}
+
+// 開いている間にストリームで届いたノートも読んだことにするため、離れるときにもう一度ノートを取得して既読の時刻を進める
+let readingAntennaId: string | null = null;
+
+function markAsReadOnLeave() {
+	if (readingAntennaId == null) return;
+	const antennaId = readingAntennaId;
+	readingAntennaId = null;
+	misskeyApi('antennas/notes', { antennaId, limit: 1 }).then(() => {
+		markAsReadInCache(antennaId);
+	}).catch(() => {
+		// 既読の記録に失敗しても、次に開いたときに記録されるので何もしない
+	});
+}
+
 watch(() => props.antennaId, async () => {
+	markAsReadOnLeave();
+	readingAntennaId = props.antennaId;
+	markAsReadInCache(props.antennaId);
 	antenna.value = await misskeyApi('antennas/show', {
 		antennaId: props.antennaId,
 	});
 }, { immediate: true });
+
+onActivated(() => {
+	readingAntennaId = props.antennaId;
+});
+
+onDeactivated(markAsReadOnLeave);
+onBeforeUnmount(markAsReadOnLeave);
 
 const headerActions = computed(() => antenna.value ? [{
 	icon: 'ti ti-switch-horizontal',
