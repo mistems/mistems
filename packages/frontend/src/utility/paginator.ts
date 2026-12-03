@@ -48,6 +48,7 @@ export interface IPaginator<T = unknown, _T = T & MisskeyEntity> {
 	canSearch: boolean;
 	error: Ref<boolean>;
 	fetchOlderFailed: Ref<boolean>;
+	errorDetail: Ref<{ code?: string; id?: string; status?: number } | null>;
 	computedParams: ComputedRef<Misskey.Endpoints[PaginatorCompatibleEndpointPaths]['req'] | null | undefined> | null;
 	initialId: MisskeyEntity['id'] | null;
 	initialDate: number | null;
@@ -90,6 +91,7 @@ export class Paginator<
 	public canSearch = false;
 	public error = ref(false);
 	public fetchOlderFailed = ref(false);
+	public errorDetail = ref<{ code?: string; id?: string; status?: number } | null>(null);
 	private endpoint: Endpoint;
 	private limit: number;
 	private params: E['req'] | (() => E['req']);
@@ -220,11 +222,23 @@ export class Paginator<
 			} : {}),
 		};
 
-		const apiRes = (await misskeyApi(this.endpoint, data).catch(() => null)) as T[] | null;
+		let errorDetail: { code?: string; id?: string; status?: number } | null = null;
+		const apiRes = (await misskeyApi(this.endpoint, data).catch(err => {
+			errorDetail = err != null && typeof err === 'object'
+				? {
+					code: (err as { code?: string }).code,
+					id: (err as { id?: string }).id,
+					status: (err as { status?: number }).status,
+				}
+				: null;
+			return null;
+		})) as T[] | null;
+		// 古いリクエストの結果は捨てる (新しい init() が走っている)
 		if (generation !== this.generation) return;
 
 		if (apiRes == null) {
 			this.error.value = true;
+			this.errorDetail.value = errorDetail;
 			this.fetching.value = false;
 			return;
 		}
@@ -256,6 +270,7 @@ export class Paginator<
 		}
 
 		this.error.value = false;
+		this.errorDetail.value = null;
 		this.fetching.value = false;
 	}
 
