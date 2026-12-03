@@ -108,6 +108,25 @@ export class FanoutTimelineService {
 		});
 	}
 
+	/**
+	 * 各タイムラインの最新の ID を返す (空のタイムラインは null)。
+	 * 遅れて届いた古い ID が先頭に積まれることがあるので、先頭の数件からいちばん新しいものを選ぶ。
+	 */
+	@bindThis
+	public async getLatestIds(names: FanoutTimelineName[], scan = 5): Promise<(string | null)[]> {
+		if (names.length === 0) return [];
+		const pipeline = this.redisForTimelines.pipeline();
+		for (const n of names) {
+			pipeline.lrange('list:' + n, 0, scan - 1);
+		}
+		const res = await pipeline.exec();
+		if (res == null) return names.map(() => null);
+		return res.map(([err, ids]) => {
+			if (err != null || !Array.isArray(ids) || ids.length === 0) return null;
+			return (ids as string[]).reduce((a, b) => a > b ? a : b);
+		});
+	}
+
 	@bindThis
 	public purge(name: FanoutTimelineName) {
 		return this.redisForTimelines.del('list:' + name);
