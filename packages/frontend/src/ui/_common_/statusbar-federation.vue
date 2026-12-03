@@ -35,7 +35,8 @@ import { ref } from 'vue';
 import * as Misskey from 'misskey-js';
 import { useInterval } from '@@/js/use-interval.js';
 import MkMarqueeText from '@/components/MkMarqueeText.vue';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
+import { timeBucketCacheKey } from '@/utility/misskey-api-get.js';
 import { getProxiedImageUrlNullable } from '@/utility/media-proxy.js';
 
 const props = defineProps<{
@@ -52,10 +53,12 @@ const fetching = ref(true);
 const key = ref(0);
 
 const tick = () => {
-	misskeyApi('federation/instances', {
+	// cacheSec が 1 時間なので、1 分ごとにキャッシュキーを変えて新しい結果を取る
+	// 更新間隔を 1 分より短く設定していても、内容が変わるのは 1 分ごとになる (同じ 1 分のリクエストを CDN で共有するため)
+	misskeyApiGet('federation/instances', {
 		sort: '+latestRequestReceivedAt',
 		limit: 30,
-	}).then(res => {
+	}, { cacheKey: timeBucketCacheKey(60 * 1000) }).then(res => {
 		instances.value = res;
 		fetching.value = false;
 		key.value++;
