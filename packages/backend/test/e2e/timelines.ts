@@ -3019,6 +3019,37 @@ describe('Timelines', () => {
 				assert.deepStrictEqual(res.body, [note3, note2, note1]);
 			});
 
+			test('FTT: チャンネル投稿のFTTだけ古いノートまで残っていても、途中のノートが飛ばされない', async () => {
+				const alice = await signup();
+				const channel = await createChannel('channel', alice);
+				const channelNote = await post(alice, { text: 'channel', channelId: channel.id });
+				const note1 = await post(alice, { text: '1' });
+				const note2 = await post(alice, { text: '2' });
+				await waitForPushToTl();
+				await redisForTimelines.del('list:userTimeline:' + alice.id);
+				const note3 = await post(alice, { text: '3' });
+
+				const res = await api('users/notes', { userId: alice.id, withChannelNotes: true }, alice);
+				assert.deepStrictEqual(res.body.map(note => note.id), [note3.id, note2.id, note1.id, channelNote.id]);
+			});
+
+			test('FTT: ユーザーTLのFTTが丸ごと消えて、そのあと投稿がなくても、チャンネル投稿より新しいノートが抜けない', async () => {
+				const alice = await signup();
+				const channel = await createChannel('channel', alice);
+				const channelNote = await post(alice, { text: 'channel', channelId: channel.id });
+				const note1 = await post(alice, { text: '1' });
+				const note2 = await post(alice, { text: '2' });
+				await waitForPushToTl();
+				await redisForTimelines.del('list:userTimeline:' + alice.id);
+				if (enableFanoutTimeline) {
+					assert.strictEqual(await redisForTimelines.llen('list:userTimeline:' + alice.id), 0);
+					assert.deepStrictEqual(await redisForTimelines.lrange('list:userTimelineWithChannel:' + alice.id, 0, -1), [channelNote.id]);
+				}
+
+				const res = await api('users/notes', { userId: alice.id, withChannelNotes: true }, alice);
+				assert.deepStrictEqual(res.body.map(note => note.id), [note2.id, note1.id, channelNote.id]);
+			});
+
 			describe('Channel', () => {
 				test('チャンネルミュートなし　＝　TLに流れる', async () => {
 					const [alice, bob] = await Promise.all([signup(), signup()]);
