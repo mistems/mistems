@@ -1610,6 +1610,14 @@ _preferencesBackup:
   autoPreferencesBackupIsNotEnabledForThisDevice: "Settings auto backup is not enabled on this device."
   backupFound: "Settings backup is found"
   forceBackup: "Force a backup of settings"
+_mistemsAiscriptStorage:
+  syncTitle: "Save data of Plays, plugins and widgets"
+  syncLabel: "Sync between devices"
+  syncCaption: "The save data of Plays, plugins and widgets is kept in sync between the devices where this is turned on. The most recently saved data wins. Changes reach other devices about a minute after saving, and the latest data is loaded when a Play starts."
+  conflictTitle: "Save data exists on the server"
+  conflictText: "Save data synced from another device is stored on the server. Which one do you want to keep? The other one will be overwritten."
+  tooLarge: "Some save data is too large and could not be synced with other devices."
+  backupIsNotSync: "Backups only save your settings to the server. They are applied to other devices only when you choose \"Restore from backup\". To keep items in sync between devices automatically, use \"Sync between devices\"."
 _followApproval:
   groupTitle: "Follow approvals"
   inactiveDescription: "Since all follow requests will require approval, time-based settings will not apply. If you disable the follow approval, the following settings will apply once again."

@@ -21,6 +21,7 @@ import { reactionPicker } from '@/utility/reaction-picker.js';
 import { miLocalStorage } from '@/local-storage.js';
 import { claimAchievement, claimedAchievements } from '@/utility/achievements.js';
 import { initializeSw } from '@/utility/initialize-sw.js';
+import { flushAiscriptStoragePushes, pullAllAiscriptStorage } from '@/utility/aiscript-storage-sync.js';
 import { emojiPicker } from '@/utility/emoji-picker.js';
 import { mainRouter } from '@/router.js';
 import { makeHotkey } from '@/utility/hotkey.js';
@@ -436,6 +437,14 @@ export async function mainBoot() {
 		},
 	} as const satisfies Keymap;
 	window.document.addEventListener('keydown', makeHotkey(keymap), { passive: false });
+
+	// MISTEMS: Play・プラグイン・ウィジェットのセーブデータの同期 (オンのときだけ動く)
+	if ($i) {
+		pullAllAiscriptStorage().catch(() => { /* オフラインなど。端末のデータのまま */ });
+		window.document.addEventListener('visibilitychange', () => {
+			if (window.document.visibilityState === 'hidden') flushAiscriptStoragePushes();
+		});
+	}
 
 	initializeSw();
 }

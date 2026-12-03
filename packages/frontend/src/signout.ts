@@ -14,10 +14,18 @@ import { unisonReload } from '@/utility/unison-reload.js';
 import { clear } from '@/utility/idb-proxy.js';
 import { $i } from '@/i.js';
 import { encodePushSubscriptionKey } from '@/utility/encode-push-subscription-key.js';
+import { flushAiscriptStoragePushes } from '@/utility/aiscript-storage-sync.js';
 
 /** クライアントに保存しているすべてのデータを削除します。 */
 async function removeAllData() {
 	if ($i == null) return;
+
+	// MISTEMS: 送る予定に残っているセーブデータを、端末から消す前に送る
+	try {
+		await flushAiscriptStoragePushes();
+	} catch {
+		// nop
+	}
 
 	localStorage.clear();
 

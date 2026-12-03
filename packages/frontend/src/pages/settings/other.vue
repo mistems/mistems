@@ -83,6 +83,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</MkFolder>
 			</SearchMarker>
 
+			<!-- MISTEMS: Play・プラグイン・ウィジェットのセーブデータの同期 (utility/aiscript-storage-sync.ts) -->
+			<SearchMarker :keywords="['play', 'plugin', 'widget', 'aiscript', 'save', 'sync']">
+				<MkFolder>
+					<template #icon><SearchIcon><i class="ti ti-device-gamepad-2"></i></SearchIcon></template>
+					<template #label><SearchLabel>{{ i18n.ts._mistemsAiscriptStorage.syncTitle }}</SearchLabel></template>
+
+					<MkSwitch :modelValue="aiscriptStorageSyncEnabled" @update:modelValue="changeAiscriptStorageSync">
+						<template #label>{{ i18n.ts._mistemsAiscriptStorage.syncLabel }}</template>
+						<template #caption>{{ i18n.ts._mistemsAiscriptStorage.syncCaption }}</template>
+					</MkSwitch>
+				</MkFolder>
+			</SearchMarker>
+
 			<SearchMarker :keywords="['experimental', 'feature', 'flags']">
 				<MkFolder>
 					<template #icon><SearchIcon><i class="ti ti-flask"></i></SearchIcon></template>
@@ -171,6 +184,8 @@ import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 import FormSection from '@/components/form/section.vue';
 import { prefer } from '@/preferences.js';
+import { store } from '@/store.js';
+import { disableAiscriptStorageSync, enableAiscriptStorageSync } from '@/utility/aiscript-storage-sync.js';
 import MkRolePreview from '@/components/MkRolePreview.vue';
 import { signout } from '@/signout.js';
 import { hideAllTips as _hideAllTips, resetAllTips as _resetAllTips } from '@/tips.js';
@@ -236,6 +251,29 @@ function readAllChatMessages() {
 async function forceCloudBackup() {
 	await cloudBackup();
 	os.success();
+}
+
+// MISTEMS: Play・プラグイン・ウィジェットのセーブデータの同期
+// 同期をオンにしたアカウントと、今のアカウントが同じときだけオンと表示する (この端末でほかのアカウントがオンにしていても、このアカウントではオフ)
+const aiscriptStorageSyncEnabled = computed(() => store.r.aiscriptStorageSyncUserId.value === $i.id);
+let aiscriptStorageSyncBusy = false;
+
+async function changeAiscriptStorageSync(value: boolean) {
+	// オンにする間 (サーバーとのやり取りや選択のダイアログ) に、もう一度押されても重ねて動かさない
+	if (aiscriptStorageSyncBusy) return;
+	aiscriptStorageSyncBusy = true;
+	try {
+		if (value) {
+			// キャンセルしたときに成功の印を出さないよう、promiseDialog は使わず、失敗したときだけ知らせる
+			await enableAiscriptStorageSync();
+		} else {
+			disableAiscriptStorageSync();
+		}
+	} catch (err) {
+		os.alert({ type: 'error', text: String(err) });
+	} finally {
+		aiscriptStorageSyncBusy = false;
+	}
 }
 
 const headerActions = computed(() => []);

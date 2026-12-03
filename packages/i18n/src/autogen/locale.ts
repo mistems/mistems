@@ -6525,6 +6525,36 @@ export interface Locale extends ILocale {
          */
         "forceBackup": string;
     };
+    "_mistemsAiscriptStorage": {
+        /**
+         * Play・プラグイン・ウィジェットのセーブデータ
+         */
+        "syncTitle": string;
+        /**
+         * 複数のデバイスで同期
+         */
+        "syncLabel": string;
+        /**
+         * オンにしたデバイスの間で、Play・プラグイン・ウィジェットのセーブデータが自動でそろいます。新しく保存したほうが残ります。保存してから約 1 分でほかのデバイスに反映され、Play を始めるときに最新のものを読み込みます。
+         */
+        "syncCaption": string;
+        /**
+         * サーバーにセーブデータが存在します
+         */
+        "conflictTitle": string;
+        /**
+         * ほかのデバイスで同期したセーブデータが、サーバーに保存されています。どちらを残しますか？選ばなかったほうのセーブデータは上書きされます。
+         */
+        "conflictText": string;
+        /**
+         * セーブデータが大きすぎるため、一部をほかのデバイスと同期できませんでした。
+         */
+        "tooLarge": string;
+        /**
+         * バックアップは設定をサーバーに保存するだけで、ほかのデバイスに反映されるのは「バックアップから復元」を選んだときです。デバイスの間で自動でそろえたい項目は、「複数のデバイスで同期」を使ってください。
+         */
+        "backupIsNotSync": string;
+    };
     "_followApproval": {
         /**
          * フォロー承認
