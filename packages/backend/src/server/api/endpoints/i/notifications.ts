@@ -90,8 +90,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			});
 
 			// Mark all as read
+			// MISTEMS: 既読にし終えてから応答する。クライアントが応答のあとに未読の状態を取り直したとき、既読の前の値を拾わないように
 			if (ps.markAsRead) {
-				this.notificationService.readAllNotification(me.id);
+				await this.notificationService.readAllNotification(me.id);
 			}
 
 			return await this.notificationEntityService.packMany(notifications, me.id);
