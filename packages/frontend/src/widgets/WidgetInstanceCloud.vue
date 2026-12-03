@@ -27,7 +27,8 @@ import type { FormWithDefault, GetFormResultType } from '@/utility/form.js';
 import MkContainer from '@/components/MkContainer.vue';
 import MkTagCloud from '@/components/MkTagCloud.vue';
 import * as os from '@/os.js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
+import { timeBucketCacheKey } from '@/utility/misskey-api-get.js';
 import { getProxiedImageUrlNullable } from '@/utility/media-proxy.js';
 import { i18n } from '@/i18n.js';
 
@@ -60,10 +61,11 @@ function onInstanceClick(i: Misskey.entities.FederationInstance) {
 }
 
 useInterval(() => {
-	misskeyApi('federation/instances', {
+	// cacheSec が 1 時間なので、1 分ごとにキャッシュキーを変えて新しい結果を取る
+	misskeyApiGet('federation/instances', {
 		sort: '+latestRequestReceivedAt',
 		limit: 25,
-	}).then(res => {
+	}, { cacheKey: timeBucketCacheKey(60 * 1000) }).then(res => {
 		activeInstances.value = res;
 		if (cloud.value) cloud.value.update();
 	});

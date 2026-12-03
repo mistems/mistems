@@ -260,7 +260,8 @@ export async function common(createVue: () => Promise<App<Element>>) {
 
 	if (isCustomEmojiCacheNotFound) {
 		// まだキャッシュしたことがない場合は、取得を待つ
-		await fetchCustomEmojis(true).catch(() => { /* empty */ });
+		// 初めての訪問者が多いので、GET で CDN のキャッシュを使う
+		await fetchCustomEmojis(true, true).catch(() => { /* empty */ });
 	} else {
 		// 既にキャッシュがあるなら、バックグラウンドで更新を試みる（描画の方はリアクティビティにより更新される）
 		fetchCustomEmojis().catch(() => { /* empty */ });

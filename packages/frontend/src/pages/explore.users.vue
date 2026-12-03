@@ -74,7 +74,7 @@ import * as Misskey from 'misskey-js';
 import MkUserList from '@/components/MkUserList.vue';
 import MkFoldableSection from '@/components/MkFoldableSection.vue';
 import MkTab from '@/components/MkTab.vue';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
 import { instance } from '@/instance.js';
 import { i18n } from '@/i18n.js';
 import { Paginator } from '@/utility/paginator.js';
@@ -157,14 +157,14 @@ const recentlyRegisteredUsersFPaginator = markRaw(new Paginator('users', {
 	},
 }));
 
-misskeyApi('hashtags/list', {
+misskeyApiGet('hashtags/list', {
 	sort: '+attachedLocalUsers',
 	attachedToLocalUserOnly: true,
 	limit: 30,
 }).then(tags => {
 	tagsLocal.value = tags;
 });
-misskeyApi('hashtags/list', {
+misskeyApiGet('hashtags/list', {
 	sort: '+attachedRemoteUsers',
 	attachedToRemoteUserOnly: true,
 	limit: 30,

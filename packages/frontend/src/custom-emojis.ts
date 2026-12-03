@@ -5,7 +5,7 @@
 
 import { shallowRef, computed, markRaw } from 'vue';
 import * as Misskey from 'misskey-js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
 import { get, set } from '@/utility/idb-proxy.js';
 
 const storageCache = await get('emojis');
@@ -79,7 +79,12 @@ function isSameStats(a: Misskey.entities.EmojisStatsResponse | null | undefined,
 	return a != null && a.count === b.count && a.lastUpdatedAt === b.lastUpdatedAt;
 }
 
-export async function fetchCustomEmojis(force = false) {
+/**
+ * @param force emojis/stats が手元のものと同じでも一覧を取り直す
+ * @param viaHttpCache GET で取り、CDN とブラウザのキャッシュを使う。
+ *   キャッシュの削除など、キャッシュを通さずに取りたいときは false にして POST で取る
+ */
+export async function fetchCustomEmojis(force = false, viaHttpCache = !force) {
 	const stats = await misskeyApi('emojis/stats');
 	if (!force && isSameStats(await get('emojisStats'), stats)) return;
 
@@ -88,8 +93,10 @@ export async function fetchCustomEmojis(force = false) {
 	mutationsDuringFetch = mutations;
 
 	try {
-		// GETだとキャッシュで古いリストが返ってきうるのでPOST
-		const res = await misskeyApi('emojis');
+		// stats が変われば URL も変わるので、CDN やブラウザのキャッシュから古い一覧が返ることはない
+		const res = viaHttpCache
+			? await misskeyApiGet('emojis', {}, { cacheKey: `${stats.count}-${stats.lastUpdatedAt ?? ''}` })
+			: await misskeyApi('emojis');
 
 		// 取得中に届いた更新は取得結果より新しいので、取得したリストに改めて適用する
 		// そのまま上書きしてしまうと、その間に追加された絵文字が次回起動まで消えてしまう
