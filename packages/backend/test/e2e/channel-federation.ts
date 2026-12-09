@@ -439,4 +439,88 @@ describe('チャンネル連合 (federationPolicy)', () => {
 			assert.ok(!res.body.some(n => n.id === note.id));
 		});
 	});
+
+	describe('仲間のサーバー (channels/federation-peers/*)', () => {
+		test('持ち主は仲間のサーバーを登録・一覧・削除できる (URL や大文字も受け付け、ホストにそろえる)', async () => {
+			const channel = (await api('channels/create', { name: 'peer-owner', federationPolicy: 'public' }, alice)).body;
+
+			const added = await api('channels/federation-peers/add', { channelId: channel.id, host: 'https://Misskey.Example.com/channels/abc' }, alice);
+			assert.strictEqual(added.status, 200);
+			assert.strictEqual(added.body.host, 'misskey.example.com');
+			assert.strictEqual(added.body.source, 'manual');
+			assert.strictEqual(added.body.lastSeenAt, null);
+
+			// 同じホストをもう一度登録しても、増えない
+			const again = await api('channels/federation-peers/add', { channelId: channel.id, host: 'misskey.example.com' }, alice);
+			assert.strictEqual(again.status, 200);
+
+			await api('channels/federation-peers/add', { channelId: channel.id, host: 'a.example.net' }, alice);
+
+			const list = await api('channels/federation-peers/list', { channelId: channel.id });
+			assert.strictEqual(list.status, 200);
+			assert.deepStrictEqual(list.body.map(p => p.host), ['a.example.net', 'misskey.example.com']);
+
+			const removed = await api('channels/federation-peers/remove', { channelId: channel.id, host: 'MISSKEY.example.com' }, alice);
+			assert.strictEqual(removed.status, 204);
+
+			const list2 = await api('channels/federation-peers/list', { channelId: channel.id });
+			assert.deepStrictEqual(list2.body.map(p => p.host), ['a.example.net']);
+
+			const removedAgain = await api('channels/federation-peers/remove', { channelId: channel.id, host: 'misskey.example.com' }, alice);
+			assert.strictEqual(removedAgain.status, 400);
+			assert.strictEqual(castAsError(removedAgain.body as any).error.code, 'NO_SUCH_PEER');
+		});
+
+		test('持ち主でもモデレーターでもない人は、登録も削除もできない', async () => {
+			const peerBob = await signup({ username: 'peer_bob' });
+			const channel = (await api('channels/create', { name: 'peer-access', federationPolicy: 'public' }, alice)).body;
+			await api('channels/federation-peers/add', { channelId: channel.id, host: 'b.example.net' }, alice);
+
+			const add = await api('channels/federation-peers/add', { channelId: channel.id, host: 'c.example.net' }, peerBob);
+			assert.strictEqual(add.status, 400);
+			assert.strictEqual(castAsError(add.body as any).error.code, 'ACCESS_DENIED');
+
+			const remove = await api('channels/federation-peers/remove', { channelId: channel.id, host: 'b.example.net' }, peerBob);
+			assert.strictEqual(remove.status, 400);
+			assert.strictEqual(castAsError(remove.body as any).error.code, 'ACCESS_DENIED');
+
+			// 管理者 (モデレーター) は、ほかの人のチャンネルにも登録できる
+			const bobChannel = (await api('channels/create', { name: 'peer-bob-channel', federationPolicy: 'public' }, peerBob)).body;
+			const byModerator = await api('channels/federation-peers/add', { channelId: bobChannel.id, host: 'd.example.net' }, alice);
+			assert.strictEqual(byModerator.status, 200);
+		});
+
+		test('登録の誤りは、エラーコードを分けて返す', async () => {
+			const channel = (await api('channels/create', { name: 'peer-errors', federationPolicy: 'public' }, alice)).body;
+			const notFederated = (await api('channels/create', { name: 'peer-not-federated' }, alice)).body;
+
+			const cases: [string, string, string][] = [
+				[notFederated.id, 'e.example.net', 'CHANNEL_NOT_FEDERATED'],
+				[channel.id, 'not a host', 'INVALID_HOST'],
+				[channel.id, 'localhost', 'INVALID_HOST'],
+				[channel.id, 'ftp://f.example.net', 'INVALID_HOST'],
+			];
+			for (const [channelId, host, code] of cases) {
+				const res = await api('channels/federation-peers/add', { channelId, host }, alice);
+				assert.strictEqual(res.status, 400, `${host}`);
+				assert.strictEqual(castAsError(res.body as any).error.code, code, `${host}`);
+			}
+
+			const noChannel = await api('channels/federation-peers/list', { channelId: 'xxxxxxxxxx' });
+			assert.strictEqual(noChannel.status, 400);
+			assert.strictEqual(castAsError(noChannel.body as any).error.code, 'NO_SUCH_CHANNEL');
+		});
+
+		test('ブロックしているサーバーは登録できない', async () => {
+			const channel = (await api('channels/create', { name: 'peer-blocked', federationPolicy: 'public' }, alice)).body;
+			await api('admin/update-meta', { blockedHosts: ['blocked.example.net'] }, alice);
+			try {
+				const res = await api('channels/federation-peers/add', { channelId: channel.id, host: 'sub.blocked.example.net' }, alice);
+				assert.strictEqual(res.status, 400);
+				assert.strictEqual(castAsError(res.body as any).error.code, 'HOST_NOT_ALLOWED');
+			} finally {
+				await api('admin/update-meta', { blockedHosts: [] }, alice);
+			}
+		});
+	});
 });

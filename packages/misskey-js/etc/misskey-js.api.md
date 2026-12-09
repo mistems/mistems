@@ -963,6 +963,21 @@ type ChannelsFavoriteRequest = operations['channels___favorite']['requestBody'][
 type ChannelsFeaturedResponse = operations['channels___featured']['responses']['200']['content']['application/json'];
 
 // @public (undocumented)
+type ChannelsFederationPeersAddRequest = operations['channels___federation-peers___add']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type ChannelsFederationPeersAddResponse = operations['channels___federation-peers___add']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type ChannelsFederationPeersListRequest = operations['channels___federation-peers___list']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
+type ChannelsFederationPeersListResponse = operations['channels___federation-peers___list']['responses']['200']['content']['application/json'];
+
+// @public (undocumented)
+type ChannelsFederationPeersRemoveRequest = operations['channels___federation-peers___remove']['requestBody']['content']['application/json'];
+
+// @public (undocumented)
 type ChannelsFollowedRequest = operations['channels___followed']['requestBody']['content']['application/json'];
 
 // @public (undocumented)
@@ -1737,6 +1752,11 @@ declare namespace entities {
         ChannelsCreateResponse,
         ChannelsFavoriteRequest,
         ChannelsFeaturedResponse,
+        ChannelsFederationPeersAddRequest,
+        ChannelsFederationPeersAddResponse,
+        ChannelsFederationPeersListRequest,
+        ChannelsFederationPeersListResponse,
+        ChannelsFederationPeersRemoveRequest,
         ChannelsFollowRequest,
         ChannelsFollowedRequest,
         ChannelsFollowedResponse,

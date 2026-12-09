@@ -24,6 +24,7 @@ import { MiChannel } from '@/models/Channel.js';
 import { MiChannelFavorite } from '@/models/ChannelFavorite.js';
 import { MiChannelFollowing } from '@/models/ChannelFollowing.js';
 import { MiChannelMuting } from "@/models/ChannelMuting.js";
+import { MiChannelFederationPeer } from "@/models/ChannelFederationPeer.js";
 import { MiChatApproval } from '@/models/ChatApproval.js';
 import { MiChatMessage } from '@/models/ChatMessage.js';
 import { MiChatRoom } from '@/models/ChatRoom.js';
@@ -135,6 +136,7 @@ export {
 	MiChannelFollowing,
 	MiChannelFavorite,
 	MiChannelMuting,
+	MiChannelFederationPeer,
 	MiClip,
 	MiClipNote,
 	MiClipFavorite,
@@ -215,6 +217,7 @@ export type BlockingsRepository = Repository<MiBlocking> & MiRepository<MiBlocki
 export type ChannelFollowingsRepository = Repository<MiChannelFollowing> & MiRepository<MiChannelFollowing>;
 export type ChannelFavoritesRepository = Repository<MiChannelFavorite> & MiRepository<MiChannelFavorite>;
 export type ChannelMutingRepository = Repository<MiChannelMuting> & MiRepository<MiChannelMuting>;
+export type ChannelFederationPeerRepository = Repository<MiChannelFederationPeer> & MiRepository<MiChannelFederationPeer>;
 export type ClipsRepository = Repository<MiClip> & MiRepository<MiClip>;
 export type ClipNotesRepository = Repository<MiClipNote> & MiRepository<MiClipNote>;
 export type ClipFavoritesRepository = Repository<MiClipFavorite> & MiRepository<MiClipFavorite>;

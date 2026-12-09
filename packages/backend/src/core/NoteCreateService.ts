@@ -17,6 +17,7 @@ import {
 	stripTrailingChannelFederationHashtag,
 } from '@/misc/channel-federation-hashtag.js';
 import { ChannelFederationHashtagService } from '@/core/ChannelFederationHashtagService.js';
+import { ChannelFederationPeerService } from '@/core/ChannelFederationPeerService.js';
 import type { IMentionedRemoteUsers } from '@/models/Note.js';
 import { MiNote } from '@/models/Note.js';
 import type { BlockingsRepository, ChannelFollowingsRepository, ChannelsRepository, DriveFilesRepository, FollowingsRepository, InstancesRepository, MiFollowing, MiMeta, MutingsRepository, NotesRepository, NoteThreadMutingsRepository, UserListMembershipsRepository, UserProfilesRepository, UsersRepository } from '@/models/_.js';
@@ -262,6 +263,7 @@ export class NoteCreateService implements OnApplicationShutdown {
 		private federatedInstanceService: FederatedInstanceService,
 		private hashtagService: HashtagService,
 		private channelFederationHashtagService: ChannelFederationHashtagService,
+		private channelFederationPeerService: ChannelFederationPeerService,
 		private antennaService: AntennaService,
 		private webhookService: UserWebhookService,
 		private featuredService: FeaturedService,
@@ -1077,6 +1079,14 @@ export class NoteCreateService implements OnApplicationShutdown {
 		if (channel == null) return;
 
 		data.channel = channel;
+
+		// 投稿者のサーバーを、このチャンネルの仲間のサーバーとして覚える。
+		// 失敗してもノートの作成は止めない
+		if (user.host != null) {
+			this.channelFederationPeerService.touchFromCollectedNote(channel.id, user.host).catch(err => {
+				console.error('Failed to register a channel federation peer', err);
+			});
+		}
 	}
 
 	/**

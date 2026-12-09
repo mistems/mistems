@@ -3,6 +3,7 @@
  * 確認項目の番号 (F1〜F10) は docs/planning/2026-11-12-チャンネル連合-資料4-ローカルの連合環境.md に対応する。
  * F8 (リレー) は DB の操作が要るので、ここでは扱わない。
  * H1〜H6 はチャンネルのハッシュタグ (docs/planning/2026-11-13-チャンネル連合-ハッシュタグ.md §7) を確かめる。
+ * P1〜P5 は仲間のサーバー (docs/planning/2026-12-09-チャンネル連合-仲間のサーバーへの配送と取り込み.md §7) を確かめる。
  */
 
 import { describe, test, beforeAll, vi } from 'vitest';
@@ -293,6 +294,26 @@ describe('Channel federation', () => {
 				return found;
 			}, WAIT_FOR_FEDERATION);
 			strictEqual(inA.channelId, channel.id);
+		});
+
+		test('P4: 相手のノートを収蔵すると、相手のサーバーが仲間のサーバーとして自動で登録される', async () => {
+			const channelForPeer = await createChannel(alice, 'public');
+			const before = await alice.client.request('channels/federation-peers/list', { channelId: channelForPeer.id });
+			deepStrictEqual(before, []);
+
+			const posted = (await bob.client.request('notes/create', { text: `${crypto.randomUUID()} #${channelForPeer.federationHashtag}` })).createdNote;
+			await vi.waitFor(async () => {
+				assert(await channelTimelineHas(channelForPeer.id, `https://b.test/notes/${posted.id}`));
+			}, WAIT_FOR_FEDERATION);
+
+			const peers = await vi.waitFor(async () => {
+				const list = await alice.client.request('channels/federation-peers/list', { channelId: channelForPeer.id });
+				assert(list.length === 1, JSON.stringify(list));
+				return list;
+			}, WAIT_FOR_FEDERATION);
+			strictEqual(peers[0].host, 'b.test');
+			strictEqual(peers[0].source, 'auto');
+			assert(peers[0].lastSeenAt != null);
 		});
 
 		test('H4: ホーム・フォロワー限定のノートは、ハッシュタグがあってもチャンネルに入らない', async () => {

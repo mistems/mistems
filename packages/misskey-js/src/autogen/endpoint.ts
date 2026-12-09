@@ -183,6 +183,11 @@ import type {
 	ChannelsCreateResponse,
 	ChannelsFavoriteRequest,
 	ChannelsFeaturedResponse,
+	ChannelsFederationPeersAddRequest,
+	ChannelsFederationPeersAddResponse,
+	ChannelsFederationPeersListRequest,
+	ChannelsFederationPeersListResponse,
+	ChannelsFederationPeersRemoveRequest,
 	ChannelsFollowRequest,
 	ChannelsFollowedRequest,
 	ChannelsFollowedResponse,
@@ -797,6 +802,9 @@ export type Endpoints = {
 	'channels/create': { req: ChannelsCreateRequest; res: ChannelsCreateResponse };
 	'channels/favorite': { req: ChannelsFavoriteRequest; res: EmptyResponse };
 	'channels/featured': { req: EmptyRequest; res: ChannelsFeaturedResponse };
+	'channels/federation-peers/add': { req: ChannelsFederationPeersAddRequest; res: ChannelsFederationPeersAddResponse };
+	'channels/federation-peers/list': { req: ChannelsFederationPeersListRequest; res: ChannelsFederationPeersListResponse };
+	'channels/federation-peers/remove': { req: ChannelsFederationPeersRemoveRequest; res: EmptyResponse };
 	'channels/follow': { req: ChannelsFollowRequest; res: EmptyResponse };
 	'channels/followed': { req: ChannelsFollowedRequest; res: ChannelsFollowedResponse };
 	'channels/mute/create': { req: ChannelsMuteCreateRequest; res: EmptyResponse };
