@@ -41,7 +41,7 @@ import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
 import { definePage } from '@/page.js';
 import { antennasCache, userListsCache, favoritedChannelsCache } from '@/cache.js';
-import { isFederatedChannel } from '@/utility/channel.js';
+import { isFederatedChannel, sortChannelsByOrder } from '@/utility/channel.js';
 import { deviceKind } from '@/utility/device-kind.js';
 import { deepMerge } from '@/utility/merge.js';
 import { miLocalStorage } from '@/local-storage.js';
@@ -154,7 +154,7 @@ async function chooseAntenna(ev: PointerEvent): Promise<void> {
 }
 
 async function chooseChannel(ev: PointerEvent): Promise<void> {
-	const channels = await favoritedChannelsCache.fetch();
+	const channels = sortChannelsByOrder(await favoritedChannelsCache.fetch(), prefer.s.favoritedChannelsOrder);
 	const items: (MenuItem | undefined)[] = [
 		...channels.map(channel => {
 			const lastReadedAt = (miLocalStorage.getItemAsJson('channelsLastReadedAt') ?? {})[channel.id] ?? null;
@@ -165,6 +165,7 @@ async function chooseChannel(ev: PointerEvent): Promise<void> {
 				// 連合するチャンネルには、グローバルタイムラインと同じアイコンを付ける
 				icon: isFederatedChannel(channel) ? 'ti ti-whirl' : undefined,
 				text: channel.name,
+				color: channel.color,
 				indicate: hasUnreadNote,
 				to: `/channels/${channel.id}`,
 			};
@@ -176,6 +177,12 @@ async function chooseChannel(ev: PointerEvent): Promise<void> {
 			text: i18n.ts.createNew,
 			to: '/channels/new',
 		},
+		(channels.length < 2 ? undefined : {
+			type: 'link',
+			icon: 'ti ti-arrows-sort',
+			text: i18n.ts._channel.favoritedChannelsOrder,
+			to: '/my/favorited-channels/order',
+		}),
 	];
 	os.popupMenu(items.filter(i => i != null), ev.currentTarget ?? ev.target);
 }

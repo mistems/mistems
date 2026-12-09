@@ -68,6 +68,11 @@ export const PREF_DEF = definePreferences({
 		accountDependent: true,
 		default: [] as Misskey.entities.UserList[],
 	},
+	// ヘッダーのチャンネル一覧 (お気に入りのチャンネル) の並び順。ここにないチャンネルは後ろに並ぶ (MISTEMS)
+	favoritedChannelsOrder: {
+		accountDependent: true,
+		default: [] as string[],
+	},
 	uploadFolder: {
 		accountDependent: true,
 		default: null as string | null,

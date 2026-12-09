@@ -32,7 +32,7 @@ import MkPostForm from '@/components/MkPostForm.vue';
 import MkButton from '@/components/MkButton.vue';
 import * as os from '@/os.js';
 import { favoritedChannelsCache } from '@/cache.js';
-import { isFederatedChannel } from '@/utility/channel.js';
+import { isFederatedChannel, sortChannelsByOrder } from '@/utility/channel.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
 import { prefer } from '@/preferences.js';
 import { $i } from '@/i.js';
@@ -83,7 +83,7 @@ watch(soundSetting, v => {
 });
 
 async function setChannel() {
-	const channels = await favoritedChannelsCache.fetch();
+	const channels = sortChannelsByOrder(await favoritedChannelsCache.fetch(), prefer.s.favoritedChannelsOrder);
 	const { canceled, result: chosenChannelId } = await os.select({
 		title: i18n.ts.selectChannel,
 		items: channels.map(x => ({

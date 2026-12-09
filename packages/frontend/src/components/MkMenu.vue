@@ -55,6 +55,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				@mouseenter.passive="onItemMouseEnter"
 				@mouseleave.passive="onItemMouseLeave"
 			>
+				<div v-if="item.color" :class="$style.colorBar" :style="{ background: item.color }"></div>
 				<i v-if="item.icon" class="ti-fw" :class="[$style.icon, item.icon]"></i>
 				<MkAvatar v-if="item.avatar" :user="item.avatar" :class="$style.avatar"/>
 				<div :class="$style.item_content">
@@ -775,6 +776,16 @@ function guardMouseMove(ev: MouseEvent) {
 
 .caret {
 	margin-left: auto;
+}
+
+.colorBar {
+	position: absolute;
+	top: 5px;
+	bottom: 5px;
+	left: 8px;
+	width: 4px;
+	border-radius: 999px;
+	pointer-events: none;
 }
 
 .avatar {

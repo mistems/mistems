@@ -565,6 +565,10 @@ export const ROUTE_DEF = [{
 	component: page(() => import('@/pages/my-antennas/edit.vue')),
 	loginRequired: true,
 }, {
+	path: '/my/favorited-channels/order',
+	component: page(() => import('@/pages/my-favorited-channels-order.vue')),
+	loginRequired: true,
+}, {
 	path: '/my/antennas',
 	component: page(() => import('@/pages/my-antennas/index.vue')),
 	loginRequired: true,

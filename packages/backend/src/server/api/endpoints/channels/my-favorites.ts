@@ -45,7 +45,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		super(meta, paramDef, async (ps, me) => {
 			const query = this.channelFavoritesRepository.createQueryBuilder('favorite')
 				.andWhere('favorite.userId = :meId', { meId: me.id })
-				.leftJoinAndSelect('favorite.channel', 'channel');
+				.leftJoinAndSelect('favorite.channel', 'channel')
+				// 並び順を固定する (お気に入りにした順)
+				.orderBy('favorite.id', 'ASC');
 
 			const favorites = await query
 				.getMany();

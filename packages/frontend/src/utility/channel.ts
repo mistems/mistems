@@ -35,3 +35,15 @@ export function channelNameFromFederationHashtag(tag: string): string {
 	const name = bare.slice(index + CHANNEL_FEDERATION_HASHTAG_MARKER.length);
 	return name === '' ? bare : name;
 }
+
+/**
+ * お気に入りのチャンネルを、利用者が決めた並び順 (チャンネルの ID の配列) に並べる。
+ * 並び順にないチャンネル (あとからお気に入りにしたもの) は、元の順のまま後ろに付ける。
+ */
+export function sortChannelsByOrder<T extends { id: string }>(channels: T[], order: string[]): T[] {
+	const rank = new Map(order.map((id, i) => [id, i]));
+	return channels
+		.map((channel, i) => ({ channel, key: rank.get(channel.id) ?? order.length + i }))
+		.sort((a, b) => a.key - b.key)
+		.map(x => x.channel);
+}

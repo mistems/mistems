@@ -62,7 +62,8 @@ import MkModal from '@/components/MkModal.vue';
 import { i18n } from '@/i18n.js';
 import * as os from '@/os.js';
 import { misskeyApi } from '@/utility/misskey-api.js';
-import { isFederatedChannel } from '@/utility/channel.js';
+import { isFederatedChannel, sortChannelsByOrder } from '@/utility/channel.js';
+import { prefer } from '@/preferences.js';
 
 const modal = useTemplateRef('modal');
 const channelsButton = useTemplateRef('channelsButton');
@@ -102,7 +103,7 @@ async function fetchChannels() {
 	const res = await misskeyApi('channels/my-favorites', {
 		limit: 100,
 	});
-	channels.value.splice(0, 0, ...res);
+	channels.value.splice(0, 0, ...sortChannelsByOrder(res, prefer.s.favoritedChannelsOrder));
 }
 
 async function chooseChannel() {

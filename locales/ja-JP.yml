@@ -2372,6 +2372,10 @@ _channel:
   federationPeersDescription: "このチャンネルに、連合でノートが届いたことのあるほかのサーバーです。これらのサーバーからは、届かなかったノートもときどき読みに行って取り込みます。"
   federationPeersLookupHint: "ここにないサーバーのノートも取り込みたいときは、そのサーバーの、このチャンネルのハッシュタグが付いたノートを1件照会してください。以後はそのサーバーのノートも流れてくるようになります。"
   federationPeersEmpty: "まだありません"
+  favoritedChannelsOrder: "チャンネルの並び替え"
+  favoritedChannelsOrderDescription: "お気に入りのチャンネルの並び順です。ヘッダーのチャンネル一覧、投稿先のチャンネルの選択、デッキのチャンネルのカラムで使います。つまみをドラッグするか、矢印のボタンで並び替えると、その場で保存されます。"
+  favoritedChannelsOrderMoveUp: "上へ"
+  favoritedChannelsOrderMoveDown: "下へ"
 
 _menuDisplay:
   sideFull: "横"

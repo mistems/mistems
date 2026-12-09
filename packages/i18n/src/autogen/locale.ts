@@ -9063,6 +9063,22 @@ export interface Locale extends ILocale {
          * まだありません
          */
         "federationPeersEmpty": string;
+        /**
+         * チャンネルの並び替え
+         */
+        "favoritedChannelsOrder": string;
+        /**
+         * お気に入りのチャンネルの並び順です。ヘッダーのチャンネル一覧、投稿先のチャンネルの選択、デッキのチャンネルのカラムで使います。つまみをドラッグするか、矢印のボタンで並び替えると、その場で保存されます。
+         */
+        "favoritedChannelsOrderDescription": string;
+        /**
+         * 上へ
+         */
+        "favoritedChannelsOrderMoveUp": string;
+        /**
+         * 下へ
+         */
+        "favoritedChannelsOrderMoveDown": string;
     };
     "_menuDisplay": {
         /**

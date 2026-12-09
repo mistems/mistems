@@ -2310,6 +2310,10 @@ _channel:
   federationPeersDescription: "Other servers whose notes have reached this channel through federation. Notes that were not delivered from these servers are also fetched from time to time."
   federationPeersLookupHint: "To also collect notes from a server that is not listed here, look up one note with this channel's hashtag from that server. Notes from that server will then keep coming in."
   federationPeersEmpty: "None yet"
+  favoritedChannelsOrder: "Reorder channels"
+  favoritedChannelsOrderDescription: "The order of your favorite channels, used in the channel list in the header, the channel choice in the post form, and the channel column of the deck. Drag the handle or use the arrow buttons; changes are saved right away."
+  favoritedChannelsOrderMoveUp: "Move up"
+  favoritedChannelsOrderMoveDown: "Move down"
 _menuDisplay:
   sideFull: "Side"
   sideIcon: "Side (Icons)"
