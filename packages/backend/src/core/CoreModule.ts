@@ -18,6 +18,7 @@ import { FlashService } from '@/core/FlashService.js';
 import { ChannelMutingService } from '@/core/ChannelMutingService.js';
 import { ChannelFederationHashtagService } from '@/core/ChannelFederationHashtagService.js';
 import { ChannelFederationPeerService } from '@/core/ChannelFederationPeerService.js';
+import { ChannelFederationPollService } from '@/core/ChannelFederationPollService.js';
 import { AccountMoveService } from './AccountMoveService.js';
 import { AccountUpdateService } from './AccountUpdateService.js';
 import { SensitiveMediaDetectionService } from './SensitiveMediaDetectionService.js';
@@ -231,6 +232,7 @@ const $ChannelFollowingService: Provider = { provide: 'ChannelFollowingService',
 const $ChannelMutingService: Provider = { provide: 'ChannelMutingService', useExisting: ChannelMutingService };
 const $ChannelFederationHashtagService: Provider = { provide: 'ChannelFederationHashtagService', useExisting: ChannelFederationHashtagService };
 const $ChannelFederationPeerService: Provider = { provide: 'ChannelFederationPeerService', useExisting: ChannelFederationPeerService };
+const $ChannelFederationPollService: Provider = { provide: 'ChannelFederationPollService', useExisting: ChannelFederationPollService };
 const $ChatService: Provider = { provide: 'ChatService', useExisting: ChatService };
 const $RegistryApiService: Provider = { provide: 'RegistryApiService', useExisting: RegistryApiService };
 const $ReversiService: Provider = { provide: 'ReversiService', useExisting: ReversiService };
@@ -386,6 +388,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		ChannelMutingService,
 		ChannelFederationHashtagService,
 		ChannelFederationPeerService,
+		ChannelFederationPollService,
 		ChatService,
 		RegistryApiService,
 		ReversiService,
@@ -539,6 +542,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		$ChannelMutingService,
 		$ChannelFederationHashtagService,
 		$ChannelFederationPeerService,
+		$ChannelFederationPollService,
 		$ChatService,
 		$RegistryApiService,
 		$ReversiService,
@@ -692,6 +696,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		ChannelMutingService,
 		ChannelFederationHashtagService,
 		ChannelFederationPeerService,
+		ChannelFederationPollService,
 		ChatService,
 		RegistryApiService,
 		ReversiService,
@@ -843,6 +848,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		$ChannelMutingService,
 		$ChannelFederationHashtagService,
 		$ChannelFederationPeerService,
+		$ChannelFederationPollService,
 		$ChatService,
 		$RegistryApiService,
 		$ReversiService,

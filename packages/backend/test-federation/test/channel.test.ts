@@ -377,6 +377,29 @@ describe('Channel federation', () => {
 			});
 		});
 
+		test('P3: 仲間に登録したサーバーで、フォローもリレーもなく投稿されたハッシュタグのノートを、チャンネルを開いたときに読みに行って取り込む', async () => {
+			// a.test のだれにもフォローされていない b.test のユーザーが、チャンネルの外でハッシュタグを付けて投稿する
+			const erin = await createAccount('b.test');
+			const channelForPoll = await createChannel(alice, 'public');
+			const posted = (await erin.client.request('notes/create', { text: `${crypto.randomUUID()} #${channelForPoll.federationHashtag}` })).createdNote;
+			const uri = `https://b.test/notes/${posted.id}`;
+
+			// 配送では届かないので、まだチャンネルにない
+			await sleep(1000);
+			assert(!await channelTimelineHas(channelForPoll.id, uri));
+
+			await alice.client.request('channels/federation-peers/add', { channelId: channelForPoll.id, host: 'b.test' });
+
+			// チャンネルのタイムラインを開くと、裏で b.test のハッシュタグのタイムラインを読みに行く
+			await vi.waitFor(async () => {
+				assert(await channelTimelineHas(channelForPoll.id, uri));
+			}, WAIT_FOR_FEDERATION);
+
+			const peers = await alice.client.request('channels/federation-peers/list', { channelId: channelForPoll.id });
+			strictEqual(peers.length, 1);
+			assert(peers[0].lastPolledAt != null);
+		});
+
 		test('H4: ホーム・フォロワー限定のノートは、ハッシュタグがあってもチャンネルに入らない', async () => {
 			for (const visibility of ['home', 'followers'] as const) {
 				const posted = (await bob.client.request('notes/create', { text: `${crypto.randomUUID()} #${hashtag}`, visibility })).createdNote;
