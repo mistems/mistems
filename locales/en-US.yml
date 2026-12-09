@@ -2306,6 +2306,10 @@ _channel:
   createFromFederationHashtagDescription: "This is a hashtag of a federated channel on another server. If you create a federated channel with the same hashtag, notes with this hashtag will be collected into it."
   federationHashtagChannelExists: "A channel for this hashtag already exists on this server."
   openFederationHashtagChannel: "Open \"{name}\""
+  federationPeers: "Servers delivering notes"
+  federationPeersDescription: "Other servers whose notes have reached this channel through federation. Notes that were not delivered from these servers are also fetched from time to time."
+  federationPeersLookupHint: "To also collect notes from a server that is not listed here, look up one note with this channel's hashtag from that server. Notes from that server will then keep coming in."
+  federationPeersEmpty: "None yet"
 _menuDisplay:
   sideFull: "Side"
   sideIcon: "Side (Icons)"

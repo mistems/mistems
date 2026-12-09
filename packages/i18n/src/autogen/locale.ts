@@ -9047,6 +9047,22 @@ export interface Locale extends ILocale {
          * 「{name}」を開く
          */
         "openFederationHashtagChannel": ParameterizedString<"name">;
+        /**
+         * ノートが届いているサーバー
+         */
+        "federationPeers": string;
+        /**
+         * このチャンネルに、連合でノートが届いたことのあるほかのサーバーです。これらのサーバーからは、届かなかったノートもときどき読みに行って取り込みます。
+         */
+        "federationPeersDescription": string;
+        /**
+         * ここにないサーバーのノートも取り込みたいときは、そのサーバーの、このチャンネルのハッシュタグが付いたノートを1件照会してください。以後はそのサーバーのノートも流れてくるようになります。
+         */
+        "federationPeersLookupHint": string;
+        /**
+         * まだありません
+         */
+        "federationPeersEmpty": string;
     };
     "_menuDisplay": {
         /**

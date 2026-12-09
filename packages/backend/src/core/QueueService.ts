@@ -86,6 +86,10 @@ const REPEATABLE_SYSTEM_JOB_DEF = [{
 	name: 'pollChannelFederationPeers',
 	pattern: '*/30 * * * *',
 }, {
+	// 連合するチャンネルの仲間のサーバーを、照会で見つける (MISTEMS)
+	name: 'discoverChannelFederationPeers',
+	pattern: '15 5 * * *',
+}, {
 	name: 'cleanRemoteNotes',
 	// 毎日午前4時に起動(最も人の少ない時間帯)
 	pattern: '0 4 * * *',

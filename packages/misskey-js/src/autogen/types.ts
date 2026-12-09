@@ -15111,6 +15111,7 @@ export interface operations {
                         lastSeenAt: string | null;
                         /** Format: date-time */
                         lastPolledAt: string | null;
+                        remoteChannelId: string | null;
                     };
                 };
             };
@@ -15185,6 +15186,7 @@ export interface operations {
                         lastSeenAt: string | null;
                         /** Format: date-time */
                         lastPolledAt: string | null;
+                        remoteChannelId: string | null;
                     }[];
                 };
             };

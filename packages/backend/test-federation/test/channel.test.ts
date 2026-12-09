@@ -400,6 +400,69 @@ describe('Channel federation', () => {
 			assert(peers[0].lastPolledAt != null);
 		});
 
+		test('P6: 自動で登録された仲間には、照会でチャンネル連合を持つと確かめるまで直接配らない', async () => {
+			const dave2 = await createAccount('a.test');
+			const channelInA = await createChannel(alice, 'public');
+			const channelInB = await bob.client.request('channels/create', {
+				name: `disc-${crypto.randomUUID().substring(0, 8)}`,
+				federationPolicy: 'public',
+				federationHashtag: channelInA.federationHashtag!,
+			});
+			const bChannelHas = async (uri: string) => {
+				const notes = await bob.client.request('channels/timeline', { channelId: channelInB.id, limit: 100 });
+				return notes.some(n => n.uri === uri);
+			};
+
+			// alice がフォローしている bob が b.test のチャンネルに投稿すると、a.test に届いて収蔵され、b.test が自動の仲間になる
+			const fromBob = await postToChannel(bob, channelInB.id);
+			await vi.waitFor(async () => {
+				assert(await channelTimelineHas(channelInA.id, `https://b.test/notes/${fromBob.id}`));
+			}, WAIT_FOR_FEDERATION);
+			const autoPeer = await vi.waitFor(async () => {
+				const list = await alice.client.request('channels/federation-peers/list', { channelId: channelInA.id });
+				assert(list.length === 1);
+				return list[0];
+			}, WAIT_FOR_FEDERATION);
+			strictEqual(autoPeer.source, 'auto');
+			strictEqual(autoPeer.remoteChannelId, null);
+
+			// まだ照会していないので、b.test のだれにもフォローされていない dave2 のノートは直接配られない
+			const before = await postToChannel(dave2, channelInA.id);
+
+			// 連合の設定を保存し直すと、仲間に照会して、b.test に同じハッシュタグのチャンネルがあると確かめる
+			await alice.client.request('channels/update', { channelId: channelInA.id, federationPolicy: 'public' });
+			await vi.waitFor(async () => {
+				const list = await alice.client.request('channels/federation-peers/list', { channelId: channelInA.id });
+				strictEqual(list[0]?.remoteChannelId, channelInB.id);
+			}, WAIT_FOR_FEDERATION);
+
+			const after = await postToChannel(dave2, channelInA.id);
+			await vi.waitFor(async () => {
+				assert(await bChannelHas(`https://a.test/notes/${after.id}`));
+			}, WAIT_FOR_FEDERATION);
+			assert(!await bChannelHas(`https://a.test/notes/${before.id}`));
+		});
+
+		test('P7: 届いていないサーバーのハッシュタグ付きのノートを照会すると、チャンネルに入り、そのサーバーが仲間になる', async () => {
+			const frank = await createAccount('b.test');
+			const channelForLookup = await createChannel(alice, 'public');
+			const posted = (await frank.client.request('notes/create', { text: `${crypto.randomUUID()} #${channelForLookup.federationHashtag}` })).createdNote;
+			const uri = `https://b.test/notes/${posted.id}`;
+
+			await alice.client.request('ap/show', { uri });
+
+			await vi.waitFor(async () => {
+				assert(await channelTimelineHas(channelForLookup.id, uri));
+			}, WAIT_FOR_FEDERATION);
+			const peers = await vi.waitFor(async () => {
+				const list = await alice.client.request('channels/federation-peers/list', { channelId: channelForLookup.id });
+				assert(list.length === 1);
+				return list;
+			}, WAIT_FOR_FEDERATION);
+			strictEqual(peers[0].host, 'b.test');
+			assert(peers[0].lastSeenAt != null);
+		});
+
 		test('H4: ホーム・フォロワー限定のノートは、ハッシュタグがあってもチャンネルに入らない', async () => {
 			for (const visibility of ['home', 'followers'] as const) {
 				const posted = (await bob.client.request('notes/create', { text: `${crypto.randomUUID()} #${hashtag}`, visibility })).createdNote;

@@ -2368,6 +2368,10 @@ _channel:
   createFromFederationHashtagDescription: "ほかのサーバーの連合チャンネルのハッシュタグです。同じハッシュタグで連合するチャンネルを作ると、このハッシュタグのノートがそのチャンネルに入ります。"
   federationHashtagChannelExists: "このハッシュタグのチャンネルは、このサーバーにすでにあります。"
   openFederationHashtagChannel: "「{name}」を開く"
+  federationPeers: "ノートが届いているサーバー"
+  federationPeersDescription: "このチャンネルに、連合でノートが届いたことのあるほかのサーバーです。これらのサーバーからは、届かなかったノートもときどき読みに行って取り込みます。"
+  federationPeersLookupHint: "ここにないサーバーのノートも取り込みたいときは、そのサーバーの、このチャンネルのハッシュタグが付いたノートを1件照会してください。以後はそのサーバーのノートも流れてくるようになります。"
+  federationPeersEmpty: "まだありません"
 
 _menuDisplay:
   sideFull: "横"

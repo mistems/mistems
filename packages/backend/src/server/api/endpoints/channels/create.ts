@@ -11,6 +11,7 @@ import type { MiChannel } from '@/models/Channel.js';
 import { IdService } from '@/core/IdService.js';
 import { ChannelEntityService } from '@/core/entities/ChannelEntityService.js';
 import { ChannelFederationHashtagService } from '@/core/ChannelFederationHashtagService.js';
+import { ChannelFederationDiscoveryService } from '@/core/ChannelFederationDiscoveryService.js';
 import { normalizeTag } from '@/misc/normalize-tag.js';
 import { isDuplicateKeyValueError } from '@/misc/is-duplicate-key-value-error.js';
 import {
@@ -112,6 +113,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private idService: IdService,
 		private channelEntityService: ChannelEntityService,
 		private channelFederationHashtagService: ChannelFederationHashtagService,
+		private channelFederationDiscoveryService: ChannelFederationDiscoveryService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			// チャンネル外リノート禁止と連合は両立しない (連合先ではリノート制約を強制できないため)
@@ -181,6 +183,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 					if (federationHashtag != null && attempt < 3 && isDuplicateKeyValueError(err)) continue;
 					throw err;
 				}
+
+				// 連合するチャンネルは、ほかの MISTEMS のサーバーに同じハッシュタグのチャンネルがあるかを裏で照会し、仲間を見つける
+				this.channelFederationDiscoveryService.discoverInBackground(channel);
 
 				return await this.channelEntityService.pack(channel, me);
 			}

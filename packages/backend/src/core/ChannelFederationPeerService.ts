@@ -27,6 +27,8 @@ export const packedChannelFederationPeerSchema = {
 		source: { type: 'string', optional: false, nullable: false, enum: ['auto', 'manual'] },
 		lastSeenAt: { type: 'string', optional: false, nullable: true, format: 'date-time' },
 		lastPolledAt: { type: 'string', optional: false, nullable: true, format: 'date-time' },
+		// 照会で確かめた、相手のサーバーの同じハッシュタグの連合チャンネルの ID (チャンネル連合を持たないサーバーでは null)
+		remoteChannelId: { type: 'string', optional: false, nullable: true },
 	},
 } as const;
 
@@ -131,6 +133,7 @@ export class ChannelFederationPeerService {
 			lastSeenAt: null,
 			lastPolledAt: null,
 			pollCursor: null,
+			remoteChannelId: null,
 		};
 		await this.channelFederationPeerRepository.createQueryBuilder()
 			.insert()
@@ -180,6 +183,7 @@ export class ChannelFederationPeerService {
 				lastSeenAt: now,
 				lastPolledAt: null,
 				pollCursor: null,
+				remoteChannelId: null,
 			})
 			.orIgnore()
 			.execute();
@@ -198,7 +202,9 @@ export class ChannelFederationPeerService {
 			: await this.channelsRepository.findOne({ where: { id: note.channelId }, select: { id: true, federationPolicy: true } });
 		if (target == null || target.federationPolicy !== 'public') return [];
 
-		const peers = await this.listActive(target.id);
+		// 直接配るのは、照会でチャンネル連合を持つと確かめた仲間と、手で登録した仲間だけにする。
+		// チャンネル連合を持たないサーバー (上流の Misskey や Mastodon) に送ると、頼まれていないノートが相手の連合タイムラインに流れ込むため
+		const peers = (await this.listActive(target.id)).filter(peer => peer.source === 'manual' || peer.remoteChannelId != null);
 		const inboxes = await Promise.all(peers.map(peer => this.resolveInbox(peer.host)));
 		return [...new Set(inboxes)];
 	}
@@ -229,6 +235,7 @@ export class ChannelFederationPeerService {
 			source: peer.source,
 			lastSeenAt: peer.lastSeenAt?.toISOString() ?? null,
 			lastPolledAt: peer.lastPolledAt?.toISOString() ?? null,
+			remoteChannelId: peer.remoteChannelId,
 		};
 	}
 

@@ -64,4 +64,15 @@ export class MiChannelFederationPeer {
 		comment: 'The ID (on the peer server) of the newest note read by the last poll.',
 	})
 	public pollCursor: string | null;
+
+	/**
+	 * 照会で確かめた、相手のサーバーの同じハッシュタグの連合チャンネルの ID。
+	 * これがある仲間 (チャンネル連合を持つサーバー) と、手で登録した仲間にだけ、ノートを直接配る。
+	 */
+	@Column('varchar', {
+		length: 256,
+		nullable: true,
+		comment: 'The ID of the federated channel with the same hashtag on the peer server, confirmed by a lookup.',
+	})
+	public remoteChannelId: string | null;
 }

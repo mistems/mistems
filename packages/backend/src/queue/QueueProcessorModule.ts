@@ -16,6 +16,7 @@ import { UserWebhookDeliverProcessorService } from './processors/UserWebhookDeli
 import { SystemWebhookDeliverProcessorService } from './processors/SystemWebhookDeliverProcessorService.js';
 import { CheckExpiredMutingsProcessorService } from './processors/CheckExpiredMutingsProcessorService.js';
 import { PollChannelFederationPeersProcessorService } from './processors/PollChannelFederationPeersProcessorService.js';
+import { DiscoverChannelFederationPeersProcessorService } from './processors/DiscoverChannelFederationPeersProcessorService.js';
 import { ArchiveAnnouncementProcessorService } from './processors/ArchiveAnnouncementProcessorService.js';
 import { BakeBufferedReactionsProcessorService } from './processors/BakeBufferedReactionsProcessorService.js';
 import { CleanChartsProcessorService } from './processors/CleanChartsProcessorService.js';
@@ -58,6 +59,7 @@ import { RelationshipProcessorService } from './processors/RelationshipProcessor
 		CleanChartsProcessorService,
 		CheckExpiredMutingsProcessorService,
 		PollChannelFederationPeersProcessorService,
+		DiscoverChannelFederationPeersProcessorService,
 		ArchiveAnnouncementProcessorService,
 		BakeBufferedReactionsProcessorService,
 		CleanProcessorService,
@@ -90,6 +92,7 @@ import { RelationshipProcessorService } from './processors/RelationshipProcessor
 		AggregateRetentionProcessorService,
 		CheckExpiredMutingsProcessorService,
 		PollChannelFederationPeersProcessorService,
+		DiscoverChannelFederationPeersProcessorService,
 		CheckModeratorsActivityProcessorService,
 		CleanRemoteNotesProcessorService,
 		QueueProcessorService,
