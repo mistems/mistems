@@ -316,6 +316,67 @@ describe('Channel federation', () => {
 			assert(peers[0].lastSeenAt != null);
 		});
 
+		describe('仲間のサーバーへの配送 (A 案)', () => {
+			let dave: LoginUser;
+			let channelInA: Misskey.entities.Channel;
+			let channelInB: Misskey.entities.Channel;
+
+			async function bChannelHas(uri: string): Promise<boolean> {
+				const notes = await bob.client.request('channels/timeline', { channelId: channelInB.id, limit: 100 });
+				return notes.some(n => n.uri === uri);
+			}
+
+			beforeAll(async () => {
+				// b.test のだれにもフォローされていないユーザーで投稿し、フォロワーへの配送では届かないようにする
+				dave = await createAccount('a.test');
+				channelInA = await createChannel(alice, 'public');
+				channelInB = await bob.client.request('channels/create', {
+					name: `peer-${crypto.randomUUID().substring(0, 8)}`,
+					federationPolicy: 'public',
+					federationHashtag: channelInA.federationHashtag!,
+				});
+				strictEqual(channelInB.federationHashtag, channelInA.federationHashtag);
+			});
+
+			test('P1: 仲間に登録したサーバーには、フォロワーがいなくてもチャンネルのノートが届き、同じハッシュタグのチャンネルに入る', async () => {
+				// 仲間に登録する前のノートは届かない
+				const before = await postToChannel(dave, channelInA.id);
+
+				const added = await alice.client.request('channels/federation-peers/add', { channelId: channelInA.id, host: 'b.test' });
+				strictEqual(added.host, 'b.test');
+
+				const after = await postToChannel(dave, channelInA.id);
+				await vi.waitFor(async () => {
+					assert(await bChannelHas(`https://a.test/notes/${after.id}`));
+				}, WAIT_FOR_FEDERATION);
+
+				// 配送は順に処理されるので、あとのノートが届いた時点で、前のノートが届いていなければ届いていない
+				assert(!await bChannelHas(`https://a.test/notes/${before.id}`));
+			});
+
+			test('P2: 仲間のサーバーには、削除と投票の更新も届く', async () => {
+				const withPoll = await postToChannel(dave, channelInA.id, { poll: { choices: ['x', 'y'] } });
+				const uri = `https://a.test/notes/${withPoll.id}`;
+				const inB = await vi.waitFor(async () => {
+					const notes = await bob.client.request('channels/timeline', { channelId: channelInB.id, limit: 100 });
+					const found = notes.find(n => n.uri === uri);
+					assert(found != null);
+					return found;
+				}, WAIT_FOR_FEDERATION);
+
+				await alice.client.request('notes/polls/vote', { noteId: withPoll.id, choice: 0 });
+				await vi.waitFor(async () => {
+					const shown = await bob.client.request('notes/show', { noteId: inB.id });
+					strictEqual(shown.poll?.choices[0].votes, 1);
+				}, WAIT_FOR_FEDERATION);
+
+				await dave.client.request('notes/delete', { noteId: withPoll.id });
+				await vi.waitFor(async () => {
+					await rejects(async () => await bob.client.request('notes/show', { noteId: inB.id }));
+				}, WAIT_FOR_FEDERATION);
+			});
+		});
+
 		test('H4: ホーム・フォロワー限定のノートは、ハッシュタグがあってもチャンネルに入らない', async () => {
 			for (const visibility of ['home', 'followers'] as const) {
 				const posted = (await bob.client.request('notes/create', { text: `${crypto.randomUUID()} #${hashtag}`, visibility })).createdNote;

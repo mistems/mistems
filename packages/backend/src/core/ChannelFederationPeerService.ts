@@ -4,14 +4,16 @@
  */
 
 import { Inject, Injectable } from '@nestjs/common';
+import { IsNull, Not } from 'typeorm';
 import { DI } from '@/di-symbols.js';
-import type { ChannelFederationPeerRepository } from '@/models/_.js';
+import type { ChannelFederationPeerRepository, ChannelsRepository, UsersRepository } from '@/models/_.js';
 import type { MiChannel } from '@/models/Channel.js';
 import type { MiChannelFederationPeer } from '@/models/ChannelFederationPeer.js';
 import { IdService } from '@/core/IdService.js';
 import { UtilityService } from '@/core/UtilityService.js';
 import { bindThis } from '@/decorators.js';
 import type { SchemaType } from '@/misc/json-schema.js';
+import { MemoryKVCache } from '@/misc/cache.js';
 
 /** 1 つのチャンネルに登録できる仲間のサーバーの数の上限 */
 export const CHANNEL_FEDERATION_PEER_MAX = 50;
@@ -41,9 +43,18 @@ export type ChannelFederationPeerAddResult =
  */
 @Injectable()
 export class ChannelFederationPeerService {
+	/** 仲間のホストごとの配送先の inbox。ホストの既知のユーザーが増えても大きくは変わらないので、1 時間覚えておく */
+	private inboxCache = new MemoryKVCache<string>(1000 * 60 * 60, 10000);
+
 	constructor(
 		@Inject(DI.channelFederationPeerRepository)
 		private channelFederationPeerRepository: ChannelFederationPeerRepository,
+
+		@Inject(DI.channelsRepository)
+		private channelsRepository: ChannelsRepository,
+
+		@Inject(DI.usersRepository)
+		private usersRepository: UsersRepository,
 
 		private idService: IdService,
 		private utilityService: UtilityService,
@@ -172,6 +183,43 @@ export class ChannelFederationPeerService {
 			})
 			.orIgnore()
 			.execute();
+	}
+
+	/**
+	 * ローカルのノートを、チャンネルの仲間のサーバーにも配るときの inbox の一覧を返す。
+	 * 連合する (federationPolicy: 'public') チャンネルのノートでなければ、空の配列を返す。
+	 * localOnly かどうかや投稿者がローカルかどうかは、呼び出す側で確かめる。
+	 */
+	@bindThis
+	public async getPeerInboxesForNote(note: { channelId: MiChannel['id'] | null }, channel?: Pick<MiChannel, 'id' | 'federationPolicy'> | null): Promise<string[]> {
+		if (note.channelId == null) return [];
+		const target = (channel != null && channel.id === note.channelId)
+			? channel
+			: await this.channelsRepository.findOne({ where: { id: note.channelId }, select: { id: true, federationPolicy: true } });
+		if (target == null || target.federationPolicy !== 'public') return [];
+
+		const peers = await this.listActive(target.id);
+		const inboxes = await Promise.all(peers.map(peer => this.resolveInbox(peer.host)));
+		return [...new Set(inboxes)];
+	}
+
+	/**
+	 * 仲間のホストへの配送先の inbox を決める。
+	 * そのホストの既知のユーザーの sharedInbox があればそれを、なければ `https://<host>/inbox` を使う
+	 * (Misskey と Mastodon の sharedInbox はこの形)。
+	 */
+	@bindThis
+	public async resolveInbox(host: string): Promise<string> {
+		const cached = this.inboxCache.get(host);
+		if (cached != null) return cached;
+
+		const user = await this.usersRepository.findOne({
+			where: { host, sharedInbox: Not(IsNull()) },
+			select: { id: true, sharedInbox: true },
+		});
+		const inbox = user?.sharedInbox ?? `https://${host}/inbox`;
+		this.inboxCache.set(host, inbox);
+		return inbox;
 	}
 
 	@bindThis

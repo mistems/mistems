@@ -27,11 +27,23 @@ interface IDirectRecipe extends IRecipe {
 	to: MiRemoteUser;
 }
 
+/**
+ * ユーザーではなく inbox の URL を直接指定する配送 (連合チャンネルの仲間のサーバーなど)。
+ * sharedInbox として扱い、フォロワーへの配送と同じ inbox には 1 回だけ送る。
+ */
+interface ISharedInboxRecipe extends IRecipe {
+	type: 'SharedInbox';
+	inbox: string;
+}
+
 const isFollowers = (recipe: IRecipe): recipe is IFollowersRecipe =>
 	recipe.type === 'Followers';
 
 const isDirect = (recipe: IRecipe): recipe is IDirectRecipe =>
 	recipe.type === 'Direct';
+
+const isSharedInbox = (recipe: IRecipe): recipe is ISharedInboxRecipe =>
+	recipe.type === 'SharedInbox';
 
 class DeliverManager {
 	private actor: ThinUser;
@@ -92,6 +104,19 @@ class DeliverManager {
 	}
 
 	/**
+	 * Add recipe for delivering to a shared inbox URL directly
+	 * @param inbox Inbox URL
+	 */
+	@bindThis
+	public addSharedInboxRecipe(inbox: string): void {
+		const recipe: ISharedInboxRecipe = {
+			type: 'SharedInbox',
+			inbox,
+		};
+		this.addRecipe(recipe);
+	}
+
+	/**
 	 * Add recipe
 	 * @param recipe Recipe
 	 */
@@ -131,6 +156,11 @@ class DeliverManager {
 				if (inbox === null) throw new Error('inbox is null');
 				inboxes.set(inbox, following.followerSharedInbox != null);
 			}
+		}
+
+		for (const recipe of this.recipes.filter(isSharedInbox)) {
+			if (inboxes.has(recipe.inbox)) continue;
+			inboxes.set(recipe.inbox, true);
 		}
 
 		for (const recipe of this.recipes.filter(isDirect)) {
@@ -174,6 +204,28 @@ export class ApDeliverManagerService {
 			activity,
 		);
 		manager.addFollowersRecipe();
+		await manager.execute();
+	}
+
+	/**
+	 * Deliver activity to followers and the given shared inboxes (without duplication)
+	 * @param actor
+	 * @param activity Activity
+	 * @param sharedInboxes Inbox URLs
+	 */
+	@bindThis
+	public async deliverToFollowersAndSharedInboxes(actor: { id: MiLocalUser['id']; host: null; }, activity: IActivity, sharedInboxes: string[]): Promise<void> {
+		const manager = new DeliverManager(
+			this.userEntityService,
+			this.followingsRepository,
+			this.queueService,
+			actor,
+			activity,
+		);
+		manager.addFollowersRecipe();
+		for (const inbox of sharedInboxes) {
+			manager.addSharedInboxRecipe(inbox);
+		}
 		await manager.execute();
 	}
 

@@ -982,6 +982,14 @@ export class NoteCreateService implements OnApplicationShutdown {
 						dm.addFollowersRecipe();
 					}
 
+					// 連合するチャンネルのノートは、チャンネルの仲間のサーバーにも配送する
+					// (リレーが止まっていても、同じハッシュタグのチャンネルに届くように)
+					if (note.visibility === 'public') {
+						for (const inbox of await this.channelFederationPeerService.getPeerInboxesForNote(note, data.channel)) {
+							dm.addSharedInboxRecipe(inbox);
+						}
+					}
+
 					if (['public'].includes(note.visibility)) {
 						this.relayService.deliverToRelays(user, noteActivity);
 					}
