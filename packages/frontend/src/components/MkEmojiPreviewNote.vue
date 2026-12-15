@@ -23,13 +23,19 @@ SPDX-License-Identifier: AGPL-3.0-only
 				<div v-if="user" :class="$style.username"><MkAcct :user="user"/></div>
 				<div :class="$style.time"><MkTime :time="time"/></div>
 			</header>
-			<div :class="$style.text">
+			<div v-if="emojiUrl" :class="$style.text">
 				<div><MkCustomEmoji :name="emojiName" :url="emojiUrl" :ignoreMuted="true"/></div>
 				<div><MkCustomEmoji v-for="i in 3" :key="i" :name="emojiName" :url="emojiUrl" :ignoreMuted="true"/></div>
 			</div>
+			<!-- 画像を選ぶ前は、絵文字が入る位置を点線の枠で示す -->
+			<div v-else :class="$style.text">
+				<div><span :class="$style.emojiPlaceholder"></span></div>
+				<div><span v-for="i in 3" :key="i" :class="$style.emojiPlaceholder"></span></div>
+			</div>
 			<div :class="$style.footer">
 				<div :class="$style.reaction">
-					<MkCustomEmoji :class="$style.reactionIcon" :name="emojiName" :url="emojiUrl" :normal="true" :fallbackToImage="true" :ignoreMuted="true"/>
+					<MkCustomEmoji v-if="emojiUrl" :class="$style.reactionIcon" :name="emojiName" :url="emojiUrl" :normal="true" :fallbackToImage="true" :ignoreMuted="true"/>
+					<span v-else :class="[$style.emojiPlaceholder, $style.reactionPlaceholder]"></span>
 					<span :class="$style.reactionCount">1</span>
 				</div>
 				<div :class="$style.label">
@@ -50,7 +56,8 @@ import type { Theme } from '@@/js/theme.js';
 import { compileTheme, compiledThemeToCssVars } from '@/theme.js';
 
 const props = defineProps<{
-	emojiUrl: string;
+	/** 絵文字の画像の URL。null のときは、絵文字の位置に点線の枠を出す */
+	emojiUrl: string | null;
 	emojiName: string;
 	theme: Theme;
 	label: string;
@@ -152,6 +159,24 @@ const themeVars = computed(() => ({
 	align-items: center;
 	justify-content: center;
 	background: var(--MI_THEME-buttonBg);
+}
+
+/* MkCustomEmoji の既定の高さ (本文は 2em、リアクションは normal の 1.25em) に合わせる */
+.emojiPlaceholder {
+	display: inline-block;
+	box-sizing: border-box;
+	width: 2em;
+	height: 2em;
+	margin: 0 2px;
+	vertical-align: middle;
+	border: dashed 2px var(--MI_THEME-divider);
+	border-radius: 6px;
+}
+
+.reactionPlaceholder {
+	width: 1.25em;
+	height: 1.25em;
+	margin: 0;
 }
 
 .reactionIcon {

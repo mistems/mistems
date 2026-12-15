@@ -53,3 +53,11 @@ export const WithoutUser = {
 		user: null,
 	},
 } satisfies StoryObj<typeof MkEmojiPreviewNote>;
+
+export const WithoutEmoji = {
+	...Default,
+	args: {
+		...Default.args,
+		emojiUrl: null,
+	},
+} satisfies StoryObj<typeof MkEmojiPreviewNote>;

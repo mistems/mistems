@@ -11,7 +11,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <template>
 <div
-	:class="[$style.root, { [$style.large]: large, [$style.dragging]: dragging }]"
+	:class="[$style.root, { [$style.dragging]: dragging }]"
 	@dragover.prevent="onDragover"
 	@dragleave="onDragleave"
 	@drop.prevent="onDrop"
@@ -46,11 +46,6 @@ export type LocalImage = {
 	/** 画像のファイル名 */
 	name: string;
 };
-
-defineProps<{
-	/** 表示する画像がまだないときに、枠を大きく表示する */
-	large?: boolean;
-}>();
 
 const modelValue = defineModel<LocalImage | null>({ required: true });
 
@@ -122,27 +117,6 @@ onBeforeUnmount(() => {
 	border: dashed 2px var(--MI_THEME-divider);
 	border-radius: var(--MI-radius);
 	transition: border-color 0.1s, background 0.1s;
-}
-
-.large {
-	flex-direction: column;
-	justify-content: center;
-	gap: 14px;
-	min-height: 220px;
-	padding: 24px;
-	text-align: center;
-
-	.icon {
-		font-size: 2.5em;
-	}
-
-	.body {
-		flex: none;
-	}
-
-	.button {
-		margin-left: 0;
-	}
 }
 
 .dragging {

@@ -24,12 +24,11 @@ export const Default = {
 					image,
 				};
 			},
-			template: '<MkLocalImagePicker v-model="image" :large="args.large" style="width: 500px;"/>',
+			template: '<MkLocalImagePicker v-model="image" style="width: 500px;"/>',
 		};
 	},
 	args: {
 		modelValue: { url: file().url, name: file().name },
-		large: false,
 	},
 	parameters: {
 		layout: 'centered',
@@ -40,6 +39,5 @@ export const Empty = {
 	...Default,
 	args: {
 		modelValue: null,
-		large: true,
 	},
 } satisfies StoryObj<typeof MkLocalImagePicker>;
