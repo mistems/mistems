@@ -225,7 +225,6 @@ function parseAndMergeCategories(input: string, root: CustomEmojiFolderTree) {
 	}
 }
 
-
 function runSearch(target: 'both' | 'custom' | 'unicode' = 'both') {
 	if (q.value === '') {
 		searchResultCustom.value = [];
