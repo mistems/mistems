@@ -9,6 +9,7 @@ import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import * as os from '@/os.js';
+import { getImagePreviewMenuItems } from '@/utility/image-preview.js';
 import type { MenuItem } from '@/types/menu.js';
 
 /** 添付ファイルなど、公開ファイル用のメニュー */
@@ -24,6 +25,16 @@ export function getFileMenu(file: Misskey.entities.DriveFile, onHideStateUpdated
 			},
 		});
 	}
+
+	menuItems.push({
+		text: i18n.ts.copyLink,
+		icon: 'ti ti-link',
+		action: () => {
+			copyToClipboard(file.url);
+		},
+	});
+
+	menuItems.push(...getImagePreviewMenuItems(file));
 
 	if (iAmModerator) {
 		menuItems.push({

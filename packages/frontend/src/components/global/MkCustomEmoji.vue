@@ -41,6 +41,7 @@ import { computed, defineAsyncComponent, inject, ref, watch } from 'vue';
 import { normalizeCustomEmojiName, isLocalCustomEmojiName, getCustomEmojiImagePath, isCustomEmojiImagePath } from '@@/js/emoji-name.js';
 import type { MenuItem } from '@/types/menu.js';
 import { getProxiedImageUrl, getStaticImageUrl } from '@/utility/media-proxy.js';
+import { isLocalObjectUrl } from '@/utility/local-object-url.js';
 import { customEmojisMap } from '@/custom-emojis.js';
 import * as os from '@/os.js';
 import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
@@ -86,6 +87,8 @@ const rawUrl = computed(() => {
 
 const url = computed(() => {
 	if (rawUrl.value == null) return undefined;
+	// 手元のファイル (絵文字として確認で選んだ画像など) はプロキシから読めないので、そのまま表示する
+	if (isLocalObjectUrl(rawUrl.value)) return rawUrl.value;
 
 	const proxied =
 		(isCustomEmojiImagePath(rawUrl.value) || (props.useOriginalSize && isLocal.value))
