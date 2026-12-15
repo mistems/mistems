@@ -13515,4 +13515,20 @@ export interface Locale extends ILocale {
          */
         "defaultTheme": string;
     };
+    "_avatarDecorationPreview": {
+        /**
+         * アイコンデコレーションとして確認
+         */
+        "title": string;
+    };
+    "_imagePreview": {
+        /**
+         * 画像をここにドロップするか、ファイルを選択してください。アップロードはされません
+         */
+        "dropHere": string;
+        /**
+         * 画像のファイルを選んでください
+         */
+        "notImage": string;
+    };
 }

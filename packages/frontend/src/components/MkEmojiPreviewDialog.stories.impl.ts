@@ -32,3 +32,10 @@ export const Default = {
 		layout: 'centered',
 	},
 } satisfies StoryObj<typeof MkEmojiPreviewDialog>;
+
+export const Empty = {
+	...Default,
+	args: {
+		user: userDetailed(),
+	},
+} satisfies StoryObj<typeof MkEmojiPreviewDialog>;

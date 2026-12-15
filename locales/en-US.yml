@@ -3498,3 +3498,12 @@ _qr:
   scanFile: "Scan image from device"
   raw: "Text"
   mfm: "MFM"
+_emojiPreview:
+  title: "Preview as emoji"
+  currentTheme: "Current theme"
+  defaultTheme: "Default theme"
+_avatarDecorationPreview:
+  title: "Preview as avatar decoration"
+_imagePreview:
+  dropHere: "Drop an image here or select a file. It will not be uploaded."
+  notImage: "Please select an image file"
