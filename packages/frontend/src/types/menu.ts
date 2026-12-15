@@ -51,6 +51,8 @@ export interface MenuLink extends TextMenuBase {
 	to: string;
 	indicate?: boolean;
 	avatar?: Misskey.entities.User;
+	/** 項目の左端に付ける色の帯 (チャンネルの色など) */
+	color?: string | null;
 }
 
 export interface MenuA extends TextMenuBase {

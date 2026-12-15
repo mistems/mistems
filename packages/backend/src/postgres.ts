@@ -25,6 +25,7 @@ import { MiBlocking } from '@/models/Blocking.js';
 import { MiChannelFollowing } from '@/models/ChannelFollowing.js';
 import { MiChannelFavorite } from '@/models/ChannelFavorite.js';
 import { MiChannelMuting } from '@/models/ChannelMuting.js';
+import { MiChannelFederationPeer } from '@/models/ChannelFederationPeer.js';
 import { MiClip } from '@/models/Clip.js';
 import { MiClipNote } from '@/models/ClipNote.js';
 import { MiClipFavorite } from '@/models/ClipFavorite.js';
@@ -234,6 +235,7 @@ export const entities = [
 	MiChannelFollowing,
 	MiChannelFavorite,
 	MiChannelMuting,
+	MiChannelFederationPeer,
 	MiRegistryItem,
 	MiAd,
 	MiPasswordResetRequest,
