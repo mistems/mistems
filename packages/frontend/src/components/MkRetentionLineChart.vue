@@ -18,7 +18,7 @@ import { useChartTooltip } from '@/composables/use-chart-tooltip.js';
 import { chartVLine } from '@/utility/chart-vline.js';
 import { alpha } from '@/utility/color.js';
 import { initChart } from '@/utility/init-chart.js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
 
 interface RetentionPoint extends ScatterDataPoint {
 	x: number;
@@ -48,7 +48,7 @@ const getDate = (ymd: string) => {
 };
 
 onMounted(async () => {
-	let raw = await misskeyApi('retention', { });
+	let raw = await misskeyApiGet('retention');
 
 	const vLineColor = store.s.darkMode ? 'rgba(255, 255, 255, 0.2)' : 'rgba(0, 0, 0, 0.2)';
 

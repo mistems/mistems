@@ -7,6 +7,8 @@ import * as Misskey from 'misskey-js';
 import { ref } from 'vue';
 import { apiUrl } from '@@/js/config.js';
 import { $i } from '@/i.js';
+import { buildGetQuery } from '@/utility/misskey-api-get.js';
+import type { GetAllowedEndpoint, GetSafeParams } from '@/utility/misskey-api-get.js';
 export const pendingApiRequestsCount = ref(0);
 
 // Implements Misskey.api.ApiClient.request
@@ -64,12 +66,13 @@ export function misskeyApi<
 // Implements Misskey.api.ApiClient.request
 export function misskeyApiGet<
 	ResT = void,
-	E extends keyof Misskey.Endpoints = keyof Misskey.Endpoints,
-	P extends Misskey.Endpoints[E]['req'] = Misskey.Endpoints[E]['req'],
+	E extends GetAllowedEndpoint = GetAllowedEndpoint,
+	P extends Misskey.Endpoints[E]['req'] & GetSafeParams = Misskey.Endpoints[E]['req'] & GetSafeParams,
 	_ResT = ResT extends void ? Misskey.api.SwitchCaseResponseType<E, P> : ResT,
 >(
 	endpoint: E,
 	data: P = {} as any,
+	opts: { cacheKey?: string } = {},
 ): Promise<_ResT> {
 	pendingApiRequestsCount.value++;
 
@@ -77,11 +80,9 @@ export function misskeyApiGet<
 		pendingApiRequestsCount.value--;
 	};
 
-	const query = new URLSearchParams(data as any);
-
 	const promise = new Promise<_ResT>((resolve, reject) => {
 		// Send request
-		window.fetch(`${apiUrl}/${endpoint}?${query}`, {
+		window.fetch(`${apiUrl}/${endpoint}${buildGetQuery(data, opts.cacheKey)}`, {
 			method: 'GET',
 			credentials: 'omit',
 			cache: 'default',
