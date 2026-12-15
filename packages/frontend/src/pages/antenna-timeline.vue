@@ -19,7 +19,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { computed, watch, ref, useTemplateRef, provide } from 'vue';
+import { computed, watch, ref, useTemplateRef, provide, onActivated } from 'vue';
 import * as Misskey from 'misskey-js';
 import type { MenuItem } from '@/types/menu.js';
 import MkStreamingNotesTimeline from '@/components/MkStreamingNotesTimeline.vue';
@@ -50,10 +50,12 @@ function settings() {
 }
 
 async function chooseAntenna(ev: PointerEvent): Promise<void> {
+	// 未読の印は、リロードしたときかキャッシュが切れたときに取り直す。開いたアンテナの印は、開いたときに手元で消す
 	const antennas = await antennasCache.fetch();
 	const items: (MenuItem | undefined)[] = [
 		...antennas.map(x => ({
 			text: x.name,
+			caption: x.isActive ? null : i18n.ts.antennaInactive,
 			indicate: x.hasUnreadNote,
 			action: () => {
 				router.push('/timeline/antenna/:antennaId', {
@@ -75,11 +77,25 @@ async function chooseAntenna(ev: PointerEvent): Promise<void> {
 	os.popupMenu(items.filter(i => i != null), ev.currentTarget ?? ev.target);
 }
 
+// 開いたアンテナの未読の印を、手元の一覧で消す (アンテナのノートを取得すると、サーバーでも既読と休止の解除になる)。
+// 開いている間に届いたノートの印は、リロードしたときにサーバーの判定で出る
+function markAsReadInCache(antennaId: string) {
+	const cached = antennasCache.value.value;
+	if (cached == null) return;
+	antennasCache.set(cached.map(x => x.id === antennaId ? { ...x, hasUnreadNote: false, isActive: true } : x));
+}
+
 watch(() => props.antennaId, async () => {
+	markAsReadInCache(props.antennaId);
 	antenna.value = await misskeyApi('antennas/show', {
 		antennaId: props.antennaId,
 	});
 }, { immediate: true });
+
+// 残しておいたページを開き直したときも消す
+onActivated(() => {
+	markAsReadInCache(props.antennaId);
+});
 
 const headerActions = computed(() => antenna.value ? [{
 	icon: 'ti ti-switch-horizontal',

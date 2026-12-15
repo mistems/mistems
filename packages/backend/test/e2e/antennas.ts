@@ -359,6 +359,35 @@ describe('アンテナ', () => {
 			assert.deepStrictEqual(response, expected);
 		});
 
+		test('の新着があると hasUnreadNote が true になり、ノートを取得すると false に戻ること。', async () => {
+			const keyword = 'みどく';
+			const antenna = await successfulApiCall({
+				endpoint: 'antennas/create',
+				parameters: { ...defaultParam, keywords: [[keyword]] },
+				user: alice,
+			});
+			const hasUnread = async () => {
+				const list = await successfulApiCall({ endpoint: 'antennas/list', parameters: {}, user: alice });
+				return list.find(x => x.id === antenna.id)?.hasUnreadNote;
+			};
+			assert.strictEqual(await hasUnread(), false);
+
+			// lastUsedAt と同じミリ秒にノートが作られないよう、少し待ってから投稿する
+			await new Promise(resolve => setTimeout(resolve, 10));
+			await post(bob, { text: `test ${keyword}` });
+			assert.strictEqual(await hasUnread(), true);
+			assert.strictEqual((await successfulApiCall({ endpoint: 'antennas/show', parameters: { antennaId: antenna.id }, user: alice })).hasUnreadNote, true);
+
+			await successfulApiCall({ endpoint: 'antennas/notes', parameters: { antennaId: antenna.id }, user: alice });
+			// antennas/notes は lastUsedAt の更新を待たずに返すので、反映されるまで少し待つ
+			let unread = await hasUnread();
+			for (let i = 0; i < 20 && unread; i++) {
+				await new Promise(resolve => setTimeout(resolve, 100));
+				unread = await hasUnread();
+			}
+			assert.strictEqual(unread, false);
+		});
+
 		test('から指定したノートだけ削除でき、ノート本体や他人のアンテナには影響しないこと。', async () => {
 			const keyword = 'キーワード';
 			const antenna = await successfulApiCall({

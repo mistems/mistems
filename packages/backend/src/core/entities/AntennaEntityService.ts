@@ -10,6 +10,7 @@ import type { Packed } from '@/misc/json-schema.js';
 import type { MiAntenna } from '@/models/Antenna.js';
 import { bindThis } from '@/decorators.js';
 import { IdService } from '@/core/IdService.js';
+import { FanoutTimelineService } from '@/core/FanoutTimelineService.js';
 
 @Injectable()
 export class AntennaEntityService {
@@ -18,14 +19,22 @@ export class AntennaEntityService {
 		private antennasRepository: AntennasRepository,
 
 		private idService: IdService,
+		private fanoutTimelineService: FanoutTimelineService,
 	) {
 	}
 
 	@bindThis
 	public async pack(
 		src: MiAntenna['id'] | MiAntenna,
+		hint?: {
+			latestNoteId?: string | null;
+		},
 	): Promise<Packed<'Antenna'>> {
 		const antenna = typeof src === 'object' ? src : await this.antennasRepository.findOneByOrFail({ id: src });
+
+		const latestNoteId = hint?.latestNoteId !== undefined
+			? hint.latestNoteId
+			: (await this.fanoutTimelineService.getLatestIds([`antennaTimeline:${antenna.id}`]))[0];
 
 		return {
 			id: antenna.id,
@@ -43,8 +52,17 @@ export class AntennaEntityService {
 			withFile: antenna.withFile,
 			excludeNotesInSensitiveChannel: antenna.excludeNotesInSensitiveChannel,
 			isActive: antenna.isActive,
-			hasUnreadNote: false, // TODO
+			// antennas/notes を呼ぶたびに lastUsedAt が更新されるので、最後に読んだ時刻として使う
+			hasUnreadNote: latestNoteId != null && this.idService.parse(latestNoteId).date.getTime() > antenna.lastUsedAt.getTime(),
 			notify: false, // 後方互換性のため
 		};
+	}
+
+	@bindThis
+	public async packMany(
+		antennas: MiAntenna[],
+	): Promise<Packed<'Antenna'>[]> {
+		const latestNoteIds = await this.fanoutTimelineService.getLatestIds(antennas.map(a => `antennaTimeline:${a.id}` as const));
+		return Promise.all(antennas.map((a, i) => this.pack(a, { latestNoteId: latestNoteIds[i] ?? null })));
 	}
 }
