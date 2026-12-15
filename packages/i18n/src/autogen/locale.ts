@@ -1813,6 +1813,14 @@ export interface Locale extends ILocale {
      */
     "antennaUsersDescription": string;
     /**
+     * 休止中
+     */
+    "antennaInactive": string;
+    /**
+     * しばらく開いていなかったため、ノートを集めるのを止めています。開くと再開します
+     */
+    "antennaInactiveDescription": string;
+    /**
      * 大文字小文字を区別する
      */
     "caseSensitive": string;
