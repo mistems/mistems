@@ -331,6 +331,12 @@ export type NoteUpdatedEvent = { id: Note['id'] } & ({
 		choice: number;
 		userId: User['id'];
 	};
+} | {
+	type: 'updated';
+	body: {
+		cw: string | null;
+		text: string;
+	};
 });
 
 export type BroadcastEvents = {
