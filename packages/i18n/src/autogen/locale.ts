@@ -14446,4 +14446,54 @@ export interface Locale extends ILocale {
          */
         "loadFailed": string;
     };
+    "_emojiPreview": {
+        /**
+         * 絵文字として確認
+         */
+        "title": string;
+        /**
+         * 今のテーマ
+         */
+        "currentTheme": string;
+        /**
+         * 既定のテーマ
+         */
+        "defaultTheme": string;
+    };
+    "_avatarDecorationPreview": {
+        /**
+         * アバターデコレーションとして確認
+         */
+        "title": string;
+        /**
+         * 正方形で 512px 程度の PNG・GIF・SVG がおすすめです。中央の円がアバターの位置です。赤の範囲まで描けますが、緑の範囲に収めることを強くおすすめします
+         */
+        "guide": string;
+        /**
+         * ガイドを重ねる
+         */
+        "showGuide": string;
+        /**
+         * 画像の大きさ: {width} × {height}px
+         */
+        "imageSize": ParameterizedString<"width" | "height">;
+        /**
+         * 正方形ではありません
+         */
+        "notSquare": string;
+        /**
+         * タイムラインでの見え方
+         */
+        "timeline": string;
+    };
+    "_imagePreview": {
+        /**
+         * 画像をここにドロップするか、ファイルを選択してください。アップロードはされません
+         */
+        "dropHere": string;
+        /**
+         * 画像のファイルを選んでください
+         */
+        "notImage": string;
+    };
 }

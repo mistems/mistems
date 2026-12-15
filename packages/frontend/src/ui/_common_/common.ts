@@ -10,6 +10,7 @@ import * as os from '@/os.js';
 import { instance } from '@/instance.js';
 import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
+import { getImagePreviewMenuItems } from '@/utility/image-preview.js';
 
 function toolsMenuItems(): MenuItem[] {
 	const items: MenuItem[] = [{
@@ -32,7 +33,7 @@ function toolsMenuItems(): MenuItem[] {
 		to: '/timemachine',
 		text: i18n.ts.timeMachine,
 		icon: 'ti ti-clock-bolt',
-	}];
+	}, ...getImagePreviewMenuItems()];
 
 	if ($i && ($i.isAdmin || $i.policies.canManageCustomEmojis)) {
 		items.push({
