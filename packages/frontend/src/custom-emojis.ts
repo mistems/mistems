@@ -62,6 +62,24 @@ function mutateCustomEmojis(mutation: CustomEmojisMutation) {
 	setCustomEmojis(mutation(customEmojis.value));
 }
 
+/**
+ * カテゴリごとの絵文字キー (`:name:`) の一覧。カテゴリ未設定の絵文字は空文字列のキーにまとめる。
+ * 絵文字ピッカーを開くたびに全件を走査しないよう、絵文字の一覧が変わったときだけ作り直す。
+ */
+export const customEmojiKeysByCategory = computed(() => {
+	const map = new Map<string, string[]>();
+	for (const emoji of customEmojis.value) {
+		const category = (emoji.category == null || emoji.category === 'null') ? '' : emoji.category;
+		let keys = map.get(category);
+		if (keys == null) {
+			keys = [];
+			map.set(category, keys);
+		}
+		keys.push(`:${emoji.name}:`);
+	}
+	return markRaw(map);
+});
+
 export function addCustomEmoji(emoji: Misskey.entities.EmojiSimple) {
 	mutateCustomEmojis(current => [emoji, ...current]);
 }

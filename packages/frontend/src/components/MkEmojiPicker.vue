@@ -96,7 +96,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 				:key="`custom:${child.value}`"
 				v-memo="[child, i18n.ts.other]"
 				:initialShown="false"
-				:emojis="computed(() => customEmojis.filter(e => filterCategory(e, child.value)).map(e => `:${e.name}:`))"
+				:emojis="customEmojiKeysByCategory.get(child.value) ?? []"
 				:canReact="canReactToEmoji"
 				:hasChildSection="child.children.length !== 0"
 				:customEmojiTree="child.children"
@@ -140,7 +140,7 @@ import { isTouchUsing } from '@/utility/touch.js';
 import { deviceKind } from '@/utility/device-kind.js';
 import { i18n } from '@/i18n.js';
 import { store } from '@/store.js';
-import { customEmojiCategories, customEmojis, customEmojisMap } from '@/custom-emojis.js';
+import { customEmojiCategories, customEmojiKeysByCategory, customEmojis, customEmojisMap } from '@/custom-emojis.js';
 import { normalizeForEmojiSearch } from '@/utility/kana-to-hira.js';
 import { $i } from '@/i.js';
 import { checkReactionPermissions } from '@/utility/check-reaction-permissions.js';
@@ -405,10 +405,6 @@ function canReact(emoji: Misskey.entities.EmojiSimple | UnicodeEmojiDef | string
 
 function canReactToEmoji(emoji: string): boolean {
 	return canReact(getDef(emoji));
-}
-
-function filterCategory(emoji: Misskey.entities.EmojiSimple, category: string): boolean {
-	return category === '' ? (emoji.category === 'null' || !emoji.category) : emoji.category === category;
 }
 
 function focus() {
