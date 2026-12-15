@@ -19,7 +19,7 @@ import { Chart } from 'chart.js';
 import * as Misskey from 'misskey-js';
 import gradient from 'chartjs-plugin-gradient';
 import type { ChartDataset } from 'chart.js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
 import { store } from '@/store.js';
 import { useChartTooltip } from '@/composables/use-chart-tooltip.js';
 import { chartVLine } from '@/utility/chart-vline.js';
@@ -65,7 +65,7 @@ async function renderChart() {
 		}));
 	};
 
-	const raw = await misskeyApi('charts/user/following', { userId: props.user.id, limit: chartLimit, span: 'day' });
+	const raw = await misskeyApiGet('charts/user/following', { userId: props.user.id, limit: chartLimit, span: 'day' });
 
 	if (disposed || chartEl.value == null) return;
 

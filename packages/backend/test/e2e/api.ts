@@ -307,4 +307,36 @@ describe('API', () => {
 			});
 		});
 	});
+
+	describe('GET でのリクエスト', () => {
+		test('allowGet のエンドポイントはトークンなしの GET で public なキャッシュを許す', async () => {
+			// paramDef にない _v (クライアントのキャッシュキー) があっても弾かない
+			const res = await relativeFetch('api/meta?detail=true&_v=abc');
+			assert.strictEqual(res.status, 200);
+			assert.strictEqual(res.headers.get('cache-control'), 'public, max-age=60');
+			const body = await res.json() as { version: unknown };
+			assert.strictEqual(typeof body.version, 'string');
+		});
+
+		test('トークン付きの GET は public にしない', async () => {
+			const res = await relativeFetch('api/meta?detail=true', {
+				headers: { Authorization: `Bearer ${alice.token}` },
+			});
+			assert.strictEqual(res.status, 200);
+			assert.strictEqual(res.headers.get('cache-control'), 'private, max-age=0, must-revalidate');
+		});
+
+		test('stats は GET で呼べる', async () => {
+			const res = await relativeFetch('api/stats');
+			assert.strictEqual(res.status, 200);
+			assert.strictEqual(res.headers.get('cache-control'), 'public, max-age=600');
+		});
+
+		test('hashtags/list は GET で呼べ、真偽値と数値のクエリを解釈する', async () => {
+			const res = await relativeFetch('api/hashtags/list?sort=%2BattachedLocalUsers&attachedToLocalUserOnly=true&limit=5');
+			assert.strictEqual(res.status, 200);
+			assert.strictEqual(res.headers.get('cache-control'), 'public, max-age=300');
+			assert.ok(Array.isArray(await res.json()));
+		});
+	});
 });
