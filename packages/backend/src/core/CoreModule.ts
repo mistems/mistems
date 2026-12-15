@@ -159,11 +159,13 @@ import { QueueModule } from './QueueModule.js';
 import { QueueService } from './QueueService.js';
 import { LoggerService } from './LoggerService.js';
 import { TelemetryService } from './telemetry/TelemetryService.js';
+import { TimelineDbFallbackService } from './TimelineDbFallbackService.js';
 import type { Provider } from '@nestjs/common';
 
 //#region 文字列ベースでのinjection用(循環参照対応のため)
 const $LoggerService: Provider = { provide: 'LoggerService', useExisting: LoggerService };
 const $TelemetryService: Provider = { provide: 'TelemetryService', useExisting: TelemetryService };
+const $TimelineDbFallbackService: Provider = { provide: 'TimelineDbFallbackService', useExisting: TimelineDbFallbackService };
 const $AbuseReportService: Provider = { provide: 'AbuseReportService', useExisting: AbuseReportService };
 const $AbuseReportNotificationService: Provider = { provide: 'AbuseReportNotificationService', useExisting: AbuseReportNotificationService };
 const $AccountMoveService: Provider = { provide: 'AccountMoveService', useExisting: AccountMoveService };
@@ -473,6 +475,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		ApQuestionService,
 		QueueService,
 		TelemetryService,
+		TimelineDbFallbackService,
 
 		//#region 文字列ベースでのinjection用(循環参照対応のため)
 		$LoggerService,
@@ -626,6 +629,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		$ApPersonService,
 		$ApQuestionService,
 		$TelemetryService,
+		$TimelineDbFallbackService,
 		//#endregion
 	],
 	exports: [
@@ -782,6 +786,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		ApQuestionService,
 		QueueService,
 		TelemetryService,
+		TimelineDbFallbackService,
 
 		//#region 文字列ベースでのinjection用(循環参照対応のため)
 		$LoggerService,
@@ -933,6 +938,7 @@ const $ApQuestionService: Provider = { provide: 'ApQuestionService', useExisting
 		$ApPersonService,
 		$ApQuestionService,
 		$TelemetryService,
+		$TimelineDbFallbackService,
 		//#endregion
 	],
 })
