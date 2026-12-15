@@ -17,9 +17,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 					direction="vertical"
 					manualDragStart
 				>
-					<template #default="{ item, dragStart }">
+					<template #default="{ item, pointerStart }">
 						<div :class="$style.item">
-							<button class="_button" :class="$style.handle" tabindex="-1" aria-hidden="true" :draggable="true" @dragstart.stop="dragStart"><i class="ti ti-menu"></i></button>
+							<button class="_button" :class="$style.handle" tabindex="-1" aria-hidden="true" @pointerdown.stop="pointerStart"><i class="ti ti-menu"></i></button>
 							<div :class="$style.colorBar" :style="{ background: item.color }"></div>
 							<i v-if="isFederatedChannel(item)" class="ti ti-whirl ti-fw" :class="$style.icon"></i>
 							<span :class="$style.name">{{ item.name }}</span>
