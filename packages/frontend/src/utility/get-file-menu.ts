@@ -3,13 +3,13 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
-import { defineAsyncComponent } from 'vue';
 import * as Misskey from 'misskey-js';
 import { $i, iAmModerator } from '@/i.js';
 import { i18n } from '@/i18n.js';
 import { prefer } from '@/preferences.js';
 import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import * as os from '@/os.js';
+import { getImagePreviewMenuItems } from '@/utility/image-preview.js';
 import type { MenuItem } from '@/types/menu.js';
 
 /** 添付ファイルなど、公開ファイル用のメニュー */
@@ -34,21 +34,7 @@ export function getFileMenu(file: Misskey.entities.DriveFile, onHideStateUpdated
 		},
 	});
 
-	if (file.type.startsWith('image/')) {
-		menuItems.push({
-			text: i18n.ts._emojiPreview.title,
-			icon: 'ti ti-mood-smile',
-			action: () => {
-				const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkEmojiPreviewDialog.vue')), {
-					url: file.url,
-					name: file.name,
-					user: $i,
-				}, {
-					closed: () => dispose(),
-				});
-			},
-		});
-	}
+	menuItems.push(...getImagePreviewMenuItems(file));
 
 	if (iAmModerator) {
 		menuItems.push({
