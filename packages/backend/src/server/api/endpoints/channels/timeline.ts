@@ -10,6 +10,7 @@ import { QueryService } from '@/core/QueryService.js';
 import { NoteEntityService } from '@/core/entities/NoteEntityService.js';
 import ActiveUsersChart from '@/core/chart/charts/active-users.js';
 import { DI } from '@/di-symbols.js';
+import { ChannelFederationPollService } from '@/core/ChannelFederationPollService.js';
 import { IdService } from '@/core/IdService.js';
 import { FanoutTimelineEndpointService } from '@/core/FanoutTimelineEndpointService.js';
 import { MiLocalUser } from '@/models/User.js';
@@ -72,6 +73,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		private queryService: QueryService,
 		private fanoutTimelineEndpointService: FanoutTimelineEndpointService,
 		private activeUsersChart: ActiveUsersChart,
+		private channelFederationPollService: ChannelFederationPollService,
 		private channelMutingService: ChannelMutingService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
@@ -87,6 +89,10 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 			}
 
 			if (me) this.activeUsersChart.read(me);
+
+			// 連合するチャンネルの最新のページを開いたときは、仲間のサーバーのハッシュタグのタイムラインを裏で読みに行く
+			// (前回から 5 分たった仲間だけ。応答は待たせない)
+			if (untilId == null) this.channelFederationPollService.pollChannelOnView(channel);
 
 			if (!this.serverSettings.enableFanoutTimeline || !this.serverSettings.fanoutTimelineActive) {
 				return await this.noteEntityService.packMany(await this.getFromDb({ untilId, sinceId, limit: ps.limit, channelId: channel.id }, me), me);
@@ -127,6 +133,9 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 		this.queryService.generateBaseNoteFilteringQuery(query, me);
 		if (me == null) this.queryService.generateUgcVisibilityQueryForVisitor(query);
+		// 多層防御: 「チャンネルノートは常に public/home」という前提に頼らず、可視性でも絞る
+		// (リモート由来ノート等が万一 restricted 可視性でチャンネルに紛れても権限外の閲覧者に返さない)
+		this.queryService.generateVisibilityQuery(query, me);
 
 		if (me) {
 			const mutingChannelIds = await this.channelMutingService

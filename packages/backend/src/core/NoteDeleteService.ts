@@ -20,6 +20,7 @@ import { ApRendererService } from '@/core/activitypub/ApRendererService.js';
 import { ApDeliverManagerService } from '@/core/activitypub/ApDeliverManagerService.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { bindThis } from '@/decorators.js';
+import { ChannelFederationPeerService } from '@/core/ChannelFederationPeerService.js';
 import { SearchService } from '@/core/SearchService.js';
 import { ModerationLogService } from '@/core/ModerationLogService.js';
 import { isQuote, isRenote } from '@/misc/is-renote.js';
@@ -45,6 +46,7 @@ export class NoteDeleteService {
 		private userEntityService: UserEntityService,
 		private globalEventService: GlobalEventService,
 		private relayService: RelayService,
+		private channelFederationPeerService: ChannelFederationPeerService,
 		private federatedInstanceService: FederatedInstanceService,
 		private apRendererService: ApRendererService,
 		private apDeliverManagerService: ApDeliverManagerService,
@@ -169,7 +171,9 @@ export class NoteDeleteService {
 
 	@bindThis
 	private async deliverToConcerned(user: { id: MiLocalUser['id']; host: null; }, note: MiNote, content: any) {
-		this.apDeliverManagerService.deliverToFollowers(user, content);
+		// 連合するチャンネルのノートは、チャンネルの仲間のサーバーにも削除を届ける
+		const peerInboxes = await this.channelFederationPeerService.getPeerInboxesForNote(note);
+		this.apDeliverManagerService.deliverToFollowersAndSharedInboxes(user, content, peerInboxes);
 		this.relayService.deliverToRelays(user, content);
 		this.apDeliverManagerService.deliverToUsers(user, content, [
 			...await this.getMentionedRemoteUsers(note),
