@@ -98,7 +98,7 @@ function onClick(ev: PointerEvent): void {
 }
 
 function getDecorationUrl(decoration: Decoration | DecorationEditorDecoration) {
-	// 手元のファイル (アイコンデコレーションとして確認で選んだ画像など) はプロキシから読めないので、そのまま表示する
+	// 手元のファイル (アバターデコレーションとして確認で選んだ画像など) はプロキシから読めないので、そのまま表示する
 	if (isLocalObjectUrl(decoration.url)) return decoration.url;
 	if (prefer.s.disableShowingAnimatedImages || prefer.s.dataSaver.avatar) return getStaticImageUrl(decoration.url);
 	return decoration.url;

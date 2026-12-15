@@ -26,7 +26,7 @@ export function openEmojiPreview(image?: PreviewImage) {
 	});
 }
 
-/** 「アイコンデコレーションとして確認」を開く。画像を渡さなければ、画像を選ぶところから始める */
+/** 「アバターデコレーションとして確認」を開く。画像を渡さなければ、画像を選ぶところから始める */
 export function openAvatarDecorationPreview(image?: PreviewImage) {
 	const { dispose } = os.popup(defineAsyncComponent(() => import('@/components/MkAvatarDecorationPreviewDialog.vue')), {
 		url: image?.url,
@@ -37,9 +37,9 @@ export function openAvatarDecorationPreview(image?: PreviewImage) {
 }
 
 /**
- * 「絵文字として確認」と「アイコンデコレーションとして確認」のメニューの項目。
+ * 「絵文字として確認」と「アバターデコレーションとして確認」のメニューの項目。
  * file を渡すとその画像で開き、渡さなければ画像を選ぶところから始める。
- * 画像でないファイルには何も返さない。アイコンデコレーションは自分のアバターに付けて見せるので、ログインしているときだけ返す。
+ * 画像でないファイルには何も返さない。アバターデコレーションは自分のアバターに付けて見せるので、ログインしているときだけ返す。
  */
 export function getImagePreviewMenuItems(file?: Misskey.entities.DriveFile): MenuItem[] {
 	if (file != null && !file.type.startsWith('image/')) return [];
