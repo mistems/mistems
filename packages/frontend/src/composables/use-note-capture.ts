@@ -20,7 +20,17 @@ export const noteEvents = new EventEmitter<{
 	[ev: `reacted:${string}`]: (ctx: { userId: Misskey.entities.User['id']; reaction: string; emoji?: { name: string; url: string; } | null; }) => void;
 	[ev: `unreacted:${string}`]: (ctx: { userId: Misskey.entities.User['id']; reaction: string; emoji?: { name: string; url: string; } | null; }) => void;
 	[ev: `pollVoted:${string}`]: (ctx: { userId: Misskey.entities.User['id']; choice: number; }) => void;
+	[ev: `requestCapture:${string}`]: () => void;
 }>();
+
+/**
+ * 表示中のノートの購読を始めさせる。
+ * 投稿から時間がたったノートは自動では購読しないので、リモートノートの再取得のように
+ * これから更新が届くと分かっている場面で呼ぶ。
+ */
+export function requestNoteCapture(noteId: Misskey.entities.Note['id']): void {
+	noteEvents.emit(`requestCapture:${noteId}`);
+}
 
 const fetchEvent = new EventEmitter<{
 	[id: string]: Pick<Misskey.entities.Note, 'reactions' | 'reactionEmojis'>;
@@ -92,30 +102,48 @@ createVisibilityAwareInterval(() => {
 	});
 }, POLLING_INTERVAL);
 
+// 同じノートを複数の場所で表示していても、取り直しは 1 回にまとめる
+const reactionsFetching = new Set<string>();
+
+/**
+ * ノートのリアクションを取り直し、表示中のノートへ反映する。
+ * サーバーがノートを更新したとき ('updated' イベント) に使う。
+ */
+function fetchNoteReactions(noteId: Misskey.entities.Note['id']): void {
+	if (reactionsFetching.has(noteId)) return;
+	reactionsFetching.add(noteId);
+
+	misskeyApi('notes/show-partial-bulk', {
+		noteIds: [noteId],
+	}).then((items) => {
+		for (const item of items) {
+			fetchEvent.emit(item.id, {
+				reactions: item.reactions,
+				reactionEmojis: item.reactionEmojis,
+			});
+		}
+	}).finally(() => {
+		reactionsFetching.delete(noteId);
+	});
+}
+
+// 購読はコンポーネントの setup の外 (クリック時やイベント受信時) でも始まるので、
+// onUnmounted は呼ばずに解除用の関数を返し、useNoteCapture 側で解除する
 function pollingSubscribe(props: {
 	note: Pick<Misskey.entities.Note, 'id' | 'createdAt'>;
-	$note: ReactiveNoteData;
-}) {
-	const { note, $note } = props;
-
-	function onFetched(data: Pick<Misskey.entities.Note, 'reactions' | 'reactionEmojis'>): void {
-		$note.reactions = data.reactions;
-		$note.reactionCount = Object.values(data.reactions).reduce((a, b) => a + b, 0);
-		$note.reactionEmojis = data.reactionEmojis;
-	}
+}): () => void {
+	const { note } = props;
 
 	pollingEnqueue(note);
-	fetchEvent.on(note.id, onFetched);
 
-	onUnmounted(() => {
+	return () => {
 		pollingDequeue(note);
-		fetchEvent.off(note.id, onFetched);
-	});
+	};
 }
 
 function realtimeSubscribe(props: {
 	note: Pick<Misskey.entities.Note, 'id' | 'createdAt'>;
-}): void {
+}): () => void {
 	const note = props.note;
 	const connection = useStream();
 
@@ -154,6 +182,13 @@ function realtimeSubscribe(props: {
 				globalEvents.emit('noteDeleted', id);
 				break;
 			}
+
+			case 'updated': {
+				// リモートノートの再取得などでサーバー側のノートが更新された。
+				// 増減の内訳は届かないので、リアクションを取り直して差し替える。
+				fetchNoteReactions(id);
+				break;
+			}
 		}
 	}
 
@@ -174,10 +209,10 @@ function realtimeSubscribe(props: {
 	capture(true);
 	connection.on('_connected_', onStreamConnected);
 
-	onUnmounted(() => {
+	return () => {
 		decapture(true);
 		connection.off('_connected_', onStreamConnected);
-	});
+	};
 }
 
 export type ReactiveNoteData = {
@@ -190,6 +225,18 @@ export type ReactiveNoteData = {
 
 const noReaction = Symbol();
 
+function normalizeReactions(reactions: Misskey.entities.Note['reactions']): Misskey.entities.Note['reactions'] {
+	return Object.entries(reactions).reduce((acc, [name, count]) => {
+		const normalizedName = name.replace(/^:(\w+):$/, ':$1@.:');
+		if (acc[normalizedName] == null) {
+			acc[normalizedName] = count;
+		} else {
+			acc[normalizedName] += count;
+		}
+		return acc;
+	}, {} as Misskey.entities.Note['reactions']);
+}
+
 export function useNoteCapture(props: {
 	note: Misskey.entities.Note;
 	parentNote: Misskey.entities.Note | null;
@@ -201,16 +248,7 @@ export function useNoteCapture(props: {
 	const { note, parentNote, mock } = props;
 
 	const $note = reactive<ReactiveNoteData>({
-		reactions: Object.entries(note.reactions).reduce((acc, [name, count]) => {
-			// Normalize reactions
-			const normalizedName = name.replace(/^:(\w+):$/, ':$1@.:');
-			if (acc[normalizedName] == null) {
-				acc[normalizedName] = count;
-			} else {
-				acc[normalizedName] += count;
-			}
-			return acc;
-		}, {} as Misskey.entities.Note['reactions']),
+		reactions: normalizeReactions(note.reactions),
 		reactionCount: note.reactionCount,
 		reactionEmojis: note.reactionEmojis,
 		myReaction: note.myReaction,
@@ -220,6 +258,8 @@ export function useNoteCapture(props: {
 	noteEvents.on(`reacted:${note.id}`, onReacted);
 	noteEvents.on(`unreacted:${note.id}`, onUnreacted);
 	noteEvents.on(`pollVoted:${note.id}`, onPollVoted);
+	noteEvents.on(`requestCapture:${note.id}`, subscribe);
+	fetchEvent.on(note.id, onFetched);
 
 	// 操作がダブっていないかどうかを簡易的に記録するためのMap
 	const reactionUserMap = new Map<Misskey.entities.User['id'], string | typeof noReaction>();
@@ -264,6 +304,12 @@ export function useNoteCapture(props: {
 		}
 	}
 
+	function onFetched(data: Pick<Misskey.entities.Note, 'reactions' | 'reactionEmojis'>): void {
+		$note.reactions = normalizeReactions(data.reactions);
+		$note.reactionCount = Object.values(data.reactions).reduce((a, b) => a + b, 0);
+		$note.reactionEmojis = data.reactionEmojis;
+	}
+
 	function onPollVoted(ctx: { userId: Misskey.entities.User['id']; choice: number; }): void {
 		const newPollVotedKey = `${ctx.userId}:${ctx.choice}`;
 		if (newPollVotedKey === latestPollVotedKey) return;
@@ -281,20 +327,24 @@ export function useNoteCapture(props: {
 		$note.pollChoices = choices;
 	}
 
+	let unsubscribe: (() => void) | null = null;
+
 	function subscribe() {
 		if (mock) {
 			// モックモードでは購読しない
 			return;
 		}
 
+		// 手動の購読 (リアクションやリノートのたび・再取得のたび) で二重に購読しない
+		if (unsubscribe != null) return;
+
 		if ($i && store.s.realtimeMode) {
-			realtimeSubscribe({
+			unsubscribe = realtimeSubscribe({
 				note,
 			});
 		} else {
-			pollingSubscribe({
+			unsubscribe = pollingSubscribe({
 				note,
-				$note,
 			});
 		}
 	}
@@ -303,6 +353,10 @@ export function useNoteCapture(props: {
 		noteEvents.off(`reacted:${note.id}`, onReacted);
 		noteEvents.off(`unreacted:${note.id}`, onUnreacted);
 		noteEvents.off(`pollVoted:${note.id}`, onPollVoted);
+		noteEvents.off(`requestCapture:${note.id}`, subscribe);
+		fetchEvent.off(note.id, onFetched);
+		unsubscribe?.();
+		unsubscribe = null;
 	});
 
 	// 投稿からある程度経過している(=タイムラインを遡って表示した)ノートは、イベントが発生する可能性が低いためそもそも購読しない
