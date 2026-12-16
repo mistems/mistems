@@ -16,6 +16,7 @@ import { LoggerService } from '@/core/LoggerService.js';
 import { bindThis } from '@/decorators.js';
 import { HttpRequestService } from '@/core/HttpRequestService.js';
 import { escapeHtml } from '@/misc/escape-html.js';
+import { isBannedEmailAddress } from '@/misc/is-banned-email-address.js';
 
 @Injectable()
 export class EmailService {
@@ -226,8 +227,8 @@ export class EmailService {
 			};
 		}
 
-		const emailDomain: string = emailAddress.split('@')[1];
-		const isBanned = this.utilityService.isBlockedHost(this.meta.bannedEmailDomains, emailDomain);
+		// ドメインのほかに、アドレス全体と正規表現も書ける (MISTEMS)
+		const isBanned = isBannedEmailAddress(this.meta.bannedEmailDomains, emailAddress);
 
 		if (isBanned) {
 			return {

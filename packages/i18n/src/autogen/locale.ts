@@ -4637,6 +4637,14 @@ export interface Locale extends ILocale {
      */
     "preservedUsernamesDescription": string;
     /**
+     * 1行に1つずつ書きます。ドメイン（例: spam.example。サブドメインも含む）、メールアドレス全体（例: foo@mail.example。+タグを付けたアドレスも拒否する）、スラッシュで囲んだ正規表現（例: /^support@.+\.example$/。小文字にしたメールアドレス全体に照らす）のどれかを書けます。正規表現では、先読み・後読みと後方参照は使えません。新規登録とメールアドレスの変更のときに確かめ、登録済みのアカウントには影響しません。
+     */
+    "bannedEmailDomainsDescription": string;
+    /**
+     * 使えない正規表現があります: {line}
+     */
+    "invalidBannedEmailRegexp": ParameterizedString<"line">;
+    /**
      * このファイルからノートを作成
      */
     "createNoteFromTheFile": string;

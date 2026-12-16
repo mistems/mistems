@@ -1156,6 +1156,8 @@ pleaseAgreeAllToContinue: "続けるには、全ての「同意する」にチ�
 continue: "続ける"
 preservedUsernames: "予約ユーザー名"
 preservedUsernamesDescription: "予約するユーザー名を改行で列挙します。ここで指定されたユーザー名はアカウント作成時に使えなくなりますが、管理者によるアカウント作成時はこの制限を受けません。また、既に存在するアカウントも影響を受けません。"
+bannedEmailDomainsDescription: "1行に1つずつ書きます。ドメイン（例: spam.example。サブドメインも含む）、メールアドレス全体（例: foo@mail.example。+タグを付けたアドレスも拒否する）、スラッシュで囲んだ正規表現（例: /^support@.+\\.example$/。小文字にしたメールアドレス全体に照らす）のどれかを書けます。正規表現では、先読み・後読みと後方参照は使えません。新規登録とメールアドレスの変更のときに確かめ、登録済みのアカウントには影響しません。"
+invalidBannedEmailRegexp: "使えない正規表現があります: {line}"
 createNoteFromTheFile: "このファイルからノートを作成"
 archive: "アーカイブ"
 archived: "アーカイブ済み"

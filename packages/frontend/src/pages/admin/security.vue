@@ -162,6 +162,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 							<SearchMarker>
 								<MkTextarea v-model="bannedEmailDomainsForm.state.bannedEmailDomains">
 									<template #label><SearchLabel>Banned Email Domains List</SearchLabel></template>
+									<template #caption><SearchText>{{ i18n.ts.bannedEmailDomainsDescription }}</SearchText></template>
 								</MkTextarea>
 							</SearchMarker>
 						</div>
@@ -273,11 +274,30 @@ const emailValidationForm = useForm({
 	fetchInstance(true);
 });
 
+// サーバーは re2 で照らすので、JavaScript で読めても re2 で使えない書き方 (先読み・後読み・後方参照) は保存させない
+function isUsableBannedEmailRegexp(line: string): boolean {
+	const regexp = line.match(/^\/(.+)\/(.*)$/);
+	if (regexp == null) return true;
+	if (/\(\?<?[=!]|\\[1-9]|\\k</.test(regexp[1])) return false;
+	try {
+		new RegExp(regexp[1], regexp[2]);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 const bannedEmailDomainsForm = useForm({
 	bannedEmailDomains: meta.bannedEmailDomains?.join('\n') || '',
 }, async (state) => {
+	const bannedEmailDomains = state.bannedEmailDomains.split('\n');
+	const invalidRegexp = bannedEmailDomains.find(line => !isUsableBannedEmailRegexp(line.trim()));
+	if (invalidRegexp != null) {
+		os.alert({ type: 'error', title: i18n.ts.regexpError, text: i18n.tsx.invalidBannedEmailRegexp({ line: invalidRegexp.trim() }) });
+		throw new Error('invalid regexp in bannedEmailDomains');
+	}
 	await os.apiWithDialog('admin/update-meta', {
-		bannedEmailDomains: state.bannedEmailDomains.split('\n'),
+		bannedEmailDomains,
 	});
 	fetchInstance(true);
 });
