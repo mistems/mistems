@@ -14,6 +14,7 @@ import type { MiAccessToken } from '@/models/AccessToken.js';
 import type Logger from '@/logger.js';
 import type { MiMeta, UserIpsRepository } from '@/models/_.js';
 import { createTemp } from '@/misc/create-temp.js';
+import { runWithQueryLogContext } from '@/misc/query-log-context.js';
 import { bindThis } from '@/decorators.js';
 import { RoleService } from '@/core/RoleService.js';
 import { TelemetryService } from '@/core/telemetry/TelemetryService.js';
@@ -222,7 +223,7 @@ export class ApiCallService implements OnApplicationShutdown {
 			return Promise.resolve();
 		}
 
-		return this.telemetryService.startSpan('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app]) => {
+		return this.telemetryService.startSpan('API: ' + endpoint.name, () => runWithQueryLogContext('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app]) => {
 			const call = this.call(endpoint, user, app, body, null, request).then((res) => {
 				if (request.method === 'GET' && endpoint.meta.cacheSec && !token && !user) {
 					reply.header('Cache-Control', `public, max-age=${endpoint.meta.cacheSec}`);
@@ -239,7 +240,7 @@ export class ApiCallService implements OnApplicationShutdown {
 			return call;
 		}).catch(err => {
 			this.#sendAuthenticationError(reply, err);
-		}));
+		})));
 	}
 
 	@bindThis
@@ -324,7 +325,7 @@ export class ApiCallService implements OnApplicationShutdown {
 				return;
 			}
 
-			return await this.telemetryService.startSpan('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app]) => {
+			return await this.telemetryService.startSpan('API: ' + endpoint.name, () => runWithQueryLogContext('API: ' + endpoint.name, () => this.authenticateService.authenticate(token).then(([user, app]) => {
 				const call = this.call(endpoint, user, app, fields, {
 					name: multipartData.filename,
 					path: path,
@@ -341,7 +342,7 @@ export class ApiCallService implements OnApplicationShutdown {
 				return call;
 			}).catch(err => {
 				this.#sendAuthenticationError(reply, err);
-			}));
+			})));
 		} finally {
 			cleanup();
 		}
