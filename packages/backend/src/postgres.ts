@@ -9,6 +9,8 @@ import { DataSource, Logger, type QueryRunner } from 'typeorm';
 import { entities as charts } from '@/core/chart/entities.js';
 import { Config } from '@/config.js';
 import MisskeyLogger from '@/logger.js';
+import { formatSlowQueryLog } from '@/misc/format-slow-query.js';
+import { queryLogContext } from '@/misc/query-log-context.js';
 import { bindThis } from '@/decorators.js';
 
 import { MiAbuseUserReport } from '@/models/AbuseUserReport.js';
@@ -95,6 +97,8 @@ export const dbLogger = new MisskeyLogger('db');
 const sqlLogger = dbLogger.createSubLogger('sql', 'gray');
 
 export type LoggerProps = {
+	/** false のときは、スロークエリとマイグレーション以外のログを出さない (本番) */
+	verbose?: boolean;
 	disableQueryTruncation?: boolean;
 	enableQueryParamLogging?: boolean;
 	printReplicationMode?: boolean,
@@ -139,6 +143,7 @@ class MyCustomLogger implements Logger {
 
 	@bindThis
 	public logQuery(query: string, parameters?: any[], queryRunner?: QueryRunner) {
+		if (!this.props.verbose) return;
 		const prefix = (this.props.printReplicationMode && queryRunner)
 			? `[${queryRunner.getReplicationMode()}] `
 			: undefined;
@@ -147,6 +152,7 @@ class MyCustomLogger implements Logger {
 
 	@bindThis
 	public logQueryError(error: string, query: string, parameters?: any[], queryRunner?: QueryRunner) {
+		if (!this.props.verbose) return;
 		const prefix = (this.props.printReplicationMode && queryRunner)
 			? `[${queryRunner.getReplicationMode()}] `
 			: undefined;
@@ -155,19 +161,25 @@ class MyCustomLogger implements Logger {
 
 	@bindThis
 	public logQuerySlow(time: number, query: string, parameters?: any[], queryRunner?: QueryRunner) {
-		const prefix = (this.props.printReplicationMode && queryRunner)
-			? `[${queryRunner.getReplicationMode()}] `
-			: undefined;
-		sqlLogger.warn(this.transformQueryLog(query, { prefix }), this.transformParameters(parameters));
+		// 本番でも出す。列の一覧とサブクエリを畳み、呼び出し元 (API・キュー) を付けた 1 行にする
+		sqlLogger.warn(formatSlowQueryLog({
+			time,
+			query,
+			parameters,
+			context: queryLogContext.getStore(),
+			replicationMode: (this.props.printReplicationMode && queryRunner) ? queryRunner.getReplicationMode() : undefined,
+		}));
 	}
 
 	@bindThis
 	public logSchemaBuild(message: string) {
+		if (!this.props.verbose) return;
 		sqlLogger.info(message);
 	}
 
 	@bindThis
 	public log(message: string) {
+		if (!this.props.verbose) return;
 		sqlLogger.info(message);
 	}
 
@@ -303,13 +315,14 @@ export function createPostgresDataSource(config: Config) {
 			},
 		} : false,
 		logging: log,
-		logger: log
-			? new MyCustomLogger({
-				disableQueryTruncation: config.logging?.sql?.disableQueryTruncation,
-				enableQueryParamLogging: config.logging?.sql?.enableQueryParamLogging,
-				printReplicationMode: !!config.dbReplications,
-			})
-			: undefined,
+		// 本番でも MyCustomLogger を使う。未指定だと TypeORM の AdvancedConsoleLogger が
+		// スロークエリの SQL 全文とパラメータを console.warn で出してしまうため
+		logger: new MyCustomLogger({
+			verbose: log,
+			disableQueryTruncation: config.logging?.sql?.disableQueryTruncation,
+			enableQueryParamLogging: config.logging?.sql?.enableQueryParamLogging,
+			printReplicationMode: !!config.dbReplications,
+		}),
 		maxQueryExecutionTime: 300,
 		entities: entities,
 		migrations: ['../../migration/*.js'],

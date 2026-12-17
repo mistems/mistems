@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: AGPL-3.0-only
  */
 
+import { runWithQueryLogContext } from '@/misc/query-log-context.js';
 import type { TelemetryService } from '@/core/telemetry/TelemetryService.js';
 
 type QueueTelemetryService = Pick<TelemetryService, 'startSpan'>;
@@ -16,7 +17,8 @@ export function runQueueJob<T>(
 ): Promise<T> {
 	return telemetryService.startSpan(spanName, async (): Promise<T> => {
 		try {
-			return await processJob();
+			// スロークエリのログに、どのキューのジョブが発行したクエリかを付ける
+			return await runWithQueryLogContext(spanName, processJob);
 		} catch (error) {
 			// 失敗イベントを待たず、processor Spanがactiveな間にログと通知を行います。
 			const normalizedError = error instanceof Error ? error : new Error(String(error));
