@@ -5,6 +5,7 @@
 
 import { describe, expect, test, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
 import { Test, TestingModule } from '@nestjs/testing';
+import { SelectQueryBuilder } from 'typeorm';
 import * as Redis from 'ioredis';
 import ms from 'ms';
 import {
@@ -1365,6 +1366,45 @@ describe('CleanRemoteNotesProcessorService', () => {
 			expectKept.forEach(n => {
 				expect(remainingNotes.some(r => r.id === n.id)).toBe(true);
 			});
+		});
+	});
+
+	describe('advanced - query shape', () => {
+		// 根を選ぶ部分の NOT EXISTS にだけカーソルの下限が入っていることを確かめる。
+		// 下限がないと、大きな DB でプランナーが Merge Anti Join を選んだとき、
+		// note_reaction の noteId インデックスを先頭から読んで statement_timeout する
+		test('should bound NOT EXISTS subqueries by the cursor only in the root selection', async () => {
+			const job = createMockJob();
+			await createNote({}, bob, Date.now() - ms(`${meta.remoteNotesCleaningExpiryDaysForEachNotes} days`) - 1000);
+
+			const queries: string[] = [];
+			const original = SelectQueryBuilder.prototype.getRawMany;
+			const spy = vi.spyOn(SelectQueryBuilder.prototype, 'getRawMany').mockImplementation(function (this: SelectQueryBuilder<any>) {
+				queries.push(this.getQuery());
+				return original.call(this);
+			});
+
+			try {
+				await service.process(job as any);
+			} finally {
+				spy.mockRestore();
+			}
+
+			const cteQuery = queries.find(q => q.includes('WITH RECURSIVE'));
+			expect(cteQuery).toBeDefined();
+
+			// 根を選ぶ部分 (UNION の前) と再帰側 (UNION の後) に分ける
+			const unionIndex = cteQuery!.indexOf(') AS "base") UNION ');
+			expect(unionIndex).toBeGreaterThan(0);
+			const baseQuery = cteQuery!.slice(0, unionIndex);
+			const inductiveQuery = cteQuery!.slice(unionIndex);
+
+			expect(baseQuery).toContain('FROM user_note_pining WHERE "noteId" = note."id" AND "noteId" > :cursorLeft');
+			expect(baseQuery).toContain('FROM note_favorite WHERE "noteId" = note."id" AND "noteId" > :cursorLeft');
+			expect(baseQuery).toContain('note_reaction."noteId" = note."id" AND note_reaction."noteId" > :cursorLeft');
+
+			expect(inductiveQuery).toContain('NOT EXISTS (SELECT 1 FROM user_note_pining');
+			expect(inductiveQuery).not.toContain('"noteId" > :cursorLeft');
 		});
 	});
 });
