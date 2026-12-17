@@ -7,6 +7,7 @@ import type { SoundStore } from '@/preferences/def.js';
 import { prefer } from '@/preferences.js';
 import { PREF_DEF } from '@/preferences/def.js';
 import { getInitialPrefValue } from '@/preferences/manager.js';
+import { updateAudioSessionType } from '@/utility/audio-session.js';
 
 let ctx: AudioContext;
 const cache = new Map<string, AudioBuffer>();
@@ -206,6 +207,9 @@ export function createSourceNode(buffer: AudioBuffer, opts: {
 		panNode: StereoPannerNode;
 		gainNode: GainNode;
 	} {
+	// iOS で、動画を再生したあとの効果音がほかのアプリの音楽を止めないように、鳴らす前に音の種類を決め直す
+	updateAudioSessionType();
+
 	const panNode = ctx.createStereoPanner();
 	panNode.pan.value = opts.pan ?? 0;
 
