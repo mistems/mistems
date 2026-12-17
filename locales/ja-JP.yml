@@ -3614,3 +3614,17 @@ _qr:
   scanFile: "端末の画像をスキャン"
   raw: "テキスト"
   mfm: "MFM"
+_emojiPreview:
+  title: "絵文字として確認"
+  currentTheme: "今のテーマ"
+  defaultTheme: "既定のテーマ"
+_avatarDecorationPreview:
+  title: "アバターデコレーションとして確認"
+  guide: "正方形で 512px 程度の PNG・GIF・SVG がおすすめです。中央の円がアバターの位置です。赤の範囲まで描けますが、緑の範囲に収めることを強くおすすめします"
+  showGuide: "ガイドを重ねる"
+  imageSize: "画像の大きさ: {width} × {height}px"
+  notSquare: "正方形ではありません"
+  timeline: "タイムラインでの見え方"
+_imagePreview:
+  dropHere: "画像をここにドロップするか、ファイルを選択してください。アップロードはされません"
+  notImage: "画像のファイルを選んでください"

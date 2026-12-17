@@ -3498,3 +3498,17 @@ _qr:
   scanFile: "Scan image from device"
   raw: "Text"
   mfm: "MFM"
+_emojiPreview:
+  title: "Preview as emoji"
+  currentTheme: "Current theme"
+  defaultTheme: "Default theme"
+_avatarDecorationPreview:
+  title: "Preview as avatar decoration"
+  guide: "A square PNG, GIF or SVG of about 512px is recommended. The circle in the center is where the avatar sits. You can draw up to the red area, but keeping the decoration within the green area is strongly recommended."
+  showGuide: "Overlay the guide"
+  imageSize: "Image size: {width} × {height}px"
+  notSquare: "The image is not square"
+  timeline: "How it looks on the timeline"
+_imagePreview:
+  dropHere: "Drop an image here or select a file. It will not be uploaded."
+  notImage: "Please select an image file"
