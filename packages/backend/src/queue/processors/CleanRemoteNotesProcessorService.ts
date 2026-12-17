@@ -99,15 +99,27 @@ export class CleanRemoteNotesProcessorService {
 		// - not have clipped
 		// - not have pinned on the user profile
 		// - not has been favorite by any user
-		const removalCriteria = [
-			'note."id" < :newestLimit',
-			'note."clippedCount" = 0',
-			'note."pageCount" = 0',
-			'note."userHost" IS NOT NULL',
-			'NOT EXISTS (SELECT 1 FROM user_note_pining WHERE "noteId" = note."id")',
-			'NOT EXISTS (SELECT 1 FROM note_favorite WHERE "noteId" = note."id")',
-			'NOT EXISTS (SELECT 1 FROM note_reaction INNER JOIN "user" ON note_reaction."userId" = "user".id WHERE note_reaction."noteId" = note."id" AND "user"."host" IS NULL)',
-		].join(' AND ');
+		const buildRemovalCriteria = ({ boundByCursor }: { boundByCursor: boolean }) => {
+			// 根のノートを選ぶクエリでは note.id > :cursorLeft なので、相手側の "noteId" > :cursorLeft は結果を変えない。
+			// それでも足すのは、プランナーが NOT EXISTS を Merge Anti Join にしたとき、
+			// 相手側 (とくに note_reaction) の noteId インデックスを先頭からカーソルの位置まで読ませないためである。
+			// 大きな DB ではこの読み飛ばしだけで数百万行になり、statement_timeout (57014) し続けていた。
+			const cursorBound = boundByCursor ? ' AND "noteId" > :cursorLeft' : '';
+			const reactionCursorBound = boundByCursor ? ' AND note_reaction."noteId" > :cursorLeft' : '';
+			return [
+				'note."id" < :newestLimit',
+				'note."clippedCount" = 0',
+				'note."pageCount" = 0',
+				'note."userHost" IS NOT NULL',
+				`NOT EXISTS (SELECT 1 FROM user_note_pining WHERE "noteId" = note."id"${cursorBound})`,
+				`NOT EXISTS (SELECT 1 FROM note_favorite WHERE "noteId" = note."id"${cursorBound})`,
+				`NOT EXISTS (SELECT 1 FROM note_reaction INNER JOIN "user" ON note_reaction."userId" = "user".id WHERE note_reaction."noteId" = note."id"${reactionCursorBound} AND "user"."host" IS NULL)`,
+			].join(' AND ');
+		};
+		// 再帰側 (candidateNotesQueryInductive) では SubPlan で 1 行ずつ引くので、カーソルの下限は要らない。
+		// 子のノートの id はカーソルより小さいこともあるため、下限を付けてはいけない
+		const removalCriteria = buildRemovalCriteria({ boundByCursor: false });
+		const rootRemovalCriteria = buildRemovalCriteria({ boundByCursor: true });
 
 		const minId = (await this.notesRepository.createQueryBuilder('note')
 			.select('MIN(note.id)', 'minId')
@@ -159,7 +171,7 @@ export class CleanRemoteNotesProcessorService {
 			.addSelect('TRUE', 'isRemovable')
 			.addSelect('TRUE', 'isBase')
 			.where('note."id" > :cursorLeft')
-			.andWhere(removalCriteria)
+			.andWhere(rootRemovalCriteria)
 			.andWhere({ replyId: IsNull(), renoteId: IsNull() });
 
 		const candidateNotesQueryInductive = this.notesRepository.createQueryBuilder('note')
