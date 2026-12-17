@@ -48,9 +48,12 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 		super(meta, paramDef, async (ps, me) => {
 			const query = this.hashtagsRepository.createQueryBuilder('tag');
 
-			if (ps.attachedToUserOnly) query.andWhere('tag.attachedUsersCount != 0');
-			if (ps.attachedToLocalUserOnly) query.andWhere('tag.attachedLocalUsersCount != 0');
-			if (ps.attachedToRemoteUserOnly) query.andWhere('tag.attachedRemoteUsersCount != 0');
+			// != 0 はインデックスの条件にならず、プランナーは件数の列のインデックスを逆順に並列で読む。
+			// 0 の範囲を受け持ったワーカーが表を最後まで読むため、Gather Merge 全体が止まる。
+			// > 0 ならインデックスの範囲の条件になる。件数の列で負の値はないので、結果は変わらない。
+			if (ps.attachedToUserOnly) query.andWhere('tag.attachedUsersCount > 0');
+			if (ps.attachedToLocalUserOnly) query.andWhere('tag.attachedLocalUsersCount > 0');
+			if (ps.attachedToRemoteUserOnly) query.andWhere('tag.attachedRemoteUsersCount > 0');
 
 			switch (ps.sort) {
 				case '+mentionedUsers': query.orderBy('tag.mentionedUsersCount', 'DESC'); break;
