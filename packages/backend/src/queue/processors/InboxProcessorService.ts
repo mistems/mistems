@@ -268,6 +268,8 @@ export class InboxProcessorService implements OnApplicationShutdown {
 						return 'note contains too many mentions';
 					case '09d79f9e-64f1-4316-9cfa-e75c4d091574': // Instance is blocked
 						return 'skip: blocked instance';
+					case 'e11b3a16-f543-4885-8eb1-66cad131dbfd': // MISSKEY_BLOCK_MENTIONS_FROM_UNFAMILIAR_REMOTE_USERS で弾いた。再試行しても結果は変わらない
+						return 'skip: actor has no local followers';
 				}
 			}
 			throw e;

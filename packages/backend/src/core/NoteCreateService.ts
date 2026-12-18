@@ -57,6 +57,7 @@ import { IdentifiableError } from '@/misc/identifiable-error.js';
 import { CollapsedQueue } from '@/misc/collapsed-queue.js';
 import { CacheService } from '@/core/CacheService.js';
 import { isQuote, isRenote } from '@/misc/is-renote.js';
+import { shouldCheckRemoteUserFamiliarity } from '@/misc/should-check-remote-user-familiarity.js';
 import { extractUrlsForKeyWordCheck } from '@/misc/extract-urls-for-keyword-check.js';
 
 type NotificationType = 'reply' | 'renote' | 'quote' | 'mention';
@@ -607,6 +608,22 @@ export class NoteCreateService implements OnApplicationShutdown {
 
 		// if the host is media-silenced, custom emojis are not allowed
 		if (this.utilityService.isMediaSilencedHost(this.meta.mediaSilencedHosts, user.host)) emojis = [];
+		const needsFamiliarityCheck = shouldCheckRemoteUserFamiliarity({
+			mentionedUsers,
+			reply: data.reply,
+			renote: data.renote,
+			isPureRenote: this.isRenote(data) && !this.isQuote(data),
+		});
+
+		if (process.env.MISSKEY_BLOCK_MENTIONS_FROM_UNFAMILIAR_REMOTE_USERS === 'true' && user.host !== null && needsFamiliarityCheck) {
+			// リモートのユーザーの followersCount は、このサーバーにいるフォロワーの数である
+			const userEntity = await this.usersRepository.findOneBy({ id: user.id });
+			if ((userEntity?.followersCount ?? 0) === 0) {
+				// 本当は APLoggerService とかに出したいけどよくわからん
+				console.error('Request rejected because user has no local followers', { user: user.id, uri: data.uri });
+				throw new IdentifiableError('e11b3a16-f543-4885-8eb1-66cad131dbfd', 'Notes including mentions, replies, or renotes from remote users are not allowed until user has at least one local follower.');
+			}
+		}
 
 		tags = tags.filter(tag => Array.from(tag).length <= 128).splice(0, 32);
 
