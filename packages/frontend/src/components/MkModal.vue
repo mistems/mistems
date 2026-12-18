@@ -30,7 +30,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 		[$style.transition_modal_leaveTo]: transitionName === 'modal',
 		[$style.transition_send_leaveTo]: transitionName === 'send',
 	})"
-	:duration="transitionDuration" appear @afterLeave="emit('closed')" @enter="emit('opening')" @afterEnter="emit('opened')"
+	:duration="transitionDuration" appear @afterLeave="emit('closed')" @enter="emit('opening')" @afterEnter="onOpened"
 >
 	<div v-show="visible" ref="modalRootEl" :class="[$style.root, { [$style.drawer]: type === 'drawer', [$style.dialog]: type === 'dialog', [$style.popup]: type === 'popup' }]" :style="{ zIndex, pointerEvents: visible ? 'auto' : 'none', '--transformOrigin': transformOrigin }">
 		<div data-testid="bg" :data-test-is-transparent="isEnableBgTransparent" class="_modalBg" :class="[$style.bg, { [$style.bgTransparent]: isEnableBgTransparent }]" :style="{ zIndex }" @click="onBgClick" @mousedown="onBgClick" @contextmenu.prevent.stop="() => {}"></div>
@@ -74,6 +74,8 @@ const props = withDefaults(defineProps<{
 	transparentBg?: boolean;
 	hasInteractionWithOtherFocusTrappedEls?: boolean;
 	returnFocusTo?: HTMLElement | null;
+	/** 一度開いたあとは再アライメント (再配置・高さ再計算) しない。背景のスクロールやアンカー移動でモーダルが動くのを防ぐ */
+	keepAlignment?: boolean;
 }>(), {
 	manualShowing: null,
 	anchorElement: null,
@@ -84,6 +86,7 @@ const props = withDefaults(defineProps<{
 	transparentBg: false,
 	hasInteractionWithOtherFocusTrappedEls: false,
 	returnFocusTo: null,
+	keepAlignment: false,
 });
 
 const emit = defineEmits<{
@@ -190,11 +193,20 @@ const onKeydown = makeHotkey({
 const MARGIN = 16;
 const SCROLLBAR_THICKNESS = 16;
 
+// keepAlignment 指定時、一度配置が確定したら再アライメントを止めるためのフラグ
+let alignmentFrozen = false;
+
+// リアクションピッカーのように使い回すモーダルは、開き直すたびに配置し直す
+watch(visible, (isVisible) => {
+	if (isVisible) alignmentFrozen = false;
+});
+
 const align = () => {
 	if (!visible.value) return;
 	if (props.anchorElement == null) return;
 	if (type.value === 'drawer') return;
 	if (type.value === 'dialog') return;
+	if (props.keepAlignment && alignmentFrozen) return;
 
 	if (content.value == null) return;
 
@@ -302,6 +314,13 @@ const align = () => {
 
 	content.value.style.left = left + 'px';
 	content.value.style.top = top + 'px';
+};
+
+const onOpened = () => {
+	emit('opened');
+
+	// 開ききった時点の配置を確定させ、以降は背景の変化で動かさない
+	if (props.keepAlignment) alignmentFrozen = true;
 };
 
 const alignObserver = new ResizeObserver(align);
