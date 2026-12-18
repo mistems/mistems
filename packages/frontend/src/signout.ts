@@ -11,6 +11,7 @@ import { unisonReload } from '@/utility/unison-reload.js';
 import { clear } from '@/utility/idb-proxy.js';
 import { $i } from '@/i.js';
 import { encodePushSubscriptionKey } from '@/utility/encode-push-subscription-key.js';
+import { flushAiscriptStoragePushes } from '@/utility/aiscript-storage-sync.js';
 
 export async function signout(showWaiting = true) {
 	if (!$i) return;
@@ -25,6 +26,13 @@ export async function signout(showWaiting = true) {
 		} catch {
 			// nop
 		}
+	}
+
+	// MISTEMS: 送る予定に残っているセーブデータを、端末から消す前に送る
+	try {
+		await flushAiscriptStoragePushes();
+	} catch {
+		// nop
 	}
 
 	localStorage.clear();
