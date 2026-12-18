@@ -5,7 +5,7 @@
 
 import { computed, reactive } from 'vue';
 import * as Misskey from 'misskey-js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
 import { miLocalStorage } from '@/local-storage.js';
 
 // TODO: 他のタブと永続化されたstateを同期
@@ -29,7 +29,12 @@ if (providedAt > cachedAt) {
 
 export const instance: Misskey.entities.MetaDetailed = reactive(cachedMeta ?? {});
 
-export async function fetchInstance(force = false): Promise<Misskey.entities.MetaDetailed> {
+/**
+ * @param force localStorage のキャッシュが新しくても取り直す
+ * @param viaHttpCache GET で取り、CDN とブラウザのキャッシュを使う。
+ *   管理画面で保存した直後など、最新の値が必要なときは false にして POST で取る
+ */
+export async function fetchInstance(force = false, viaHttpCache = !force): Promise<Misskey.entities.MetaDetailed> {
 	if (!force) {
 		const cachedAt = miLocalStorage.getItem('instanceCachedAt') ? parseInt(miLocalStorage.getItem('instanceCachedAt')!) : 0;
 
@@ -38,9 +43,9 @@ export async function fetchInstance(force = false): Promise<Misskey.entities.Met
 		}
 	}
 
-	const meta = await misskeyApi('meta', {
-		detail: true,
-	});
+	const meta = viaHttpCache
+		? await misskeyApiGet('meta', { detail: true })
+		: await misskeyApi('meta', { detail: true });
 
 	for (const [k, v] of Object.entries(meta)) {
 		(instance[k as keyof typeof meta] as any) = v;

@@ -16,7 +16,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 import { onMounted, onUnmounted, nextTick, watch, useTemplateRef, ref } from 'vue';
 import { Chart } from 'chart.js';
 import * as Misskey from 'misskey-js';
-import { misskeyApi } from '@/utility/misskey-api.js';
+import { misskeyApiGet } from '@/utility/misskey-api.js';
 import { store } from '@/store.js';
 import { useChartTooltip } from '@/composables/use-chart-tooltip.js';
 import { alpha } from '@/utility/color.js';
@@ -81,24 +81,24 @@ async function renderChart() {
 	let values: number[] = [];
 
 	if (props.src === 'active-users') {
-		const raw = await misskeyApi('charts/active-users', { limit: chartLimit, span: 'day' });
+		const raw = await misskeyApiGet('charts/active-users', { limit: chartLimit, span: 'day' });
 		values = raw.readWrite;
 	} else if (props.src === 'notes') {
 		if (props.user) {
-			const raw = await misskeyApi('charts/user/notes', { userId: props.user.id, limit: chartLimit, span: 'day' });
+			const raw = await misskeyApiGet('charts/user/notes', { userId: props.user.id, limit: chartLimit, span: 'day' });
 			values = raw.inc;
 		} else {
-			const raw = await misskeyApi('charts/notes', { limit: chartLimit, span: 'day' });
+			const raw = await misskeyApiGet('charts/notes', { limit: chartLimit, span: 'day' });
 			values = raw.local.inc;
 		}
 	} else if (props.src === 'ap-requests-inbox-received') {
-		const raw = await misskeyApi('charts/ap-request', { limit: chartLimit, span: 'day' });
+		const raw = await misskeyApiGet('charts/ap-request', { limit: chartLimit, span: 'day' });
 		values = raw.inboxReceived;
 	} else if (props.src === 'ap-requests-deliver-succeeded') {
-		const raw = await misskeyApi('charts/ap-request', { limit: chartLimit, span: 'day' });
+		const raw = await misskeyApiGet('charts/ap-request', { limit: chartLimit, span: 'day' });
 		values = raw.deliverSucceeded;
 	} else if (props.src === 'ap-requests-deliver-failed') {
-		const raw = await misskeyApi('charts/ap-request', { limit: chartLimit, span: 'day' });
+		const raw = await misskeyApiGet('charts/ap-request', { limit: chartLimit, span: 'day' });
 		values = raw.deliverFailed;
 	}
 
