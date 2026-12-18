@@ -14,6 +14,7 @@ import { ApRendererService } from '@/core/activitypub/ApRendererService.js';
 import { UserEntityService } from '@/core/entities/UserEntityService.js';
 import { ApDeliverManagerService } from '@/core/activitypub/ApDeliverManagerService.js';
 import { bindThis } from '@/decorators.js';
+import { ChannelFederationPeerService } from '@/core/ChannelFederationPeerService.js';
 import { UserBlockingService } from '@/core/UserBlockingService.js';
 
 @Injectable()
@@ -34,6 +35,7 @@ export class PollService {
 		private userEntityService: UserEntityService,
 		private idService: IdService,
 		private relayService: RelayService,
+		private channelFederationPeerService: ChannelFederationPeerService,
 		private globalEventService: GlobalEventService,
 		private userBlockingService: UserBlockingService,
 		private apRendererService: ApRendererService,
@@ -101,7 +103,9 @@ export class PollService {
 
 		if (this.userEntityService.isLocalUser(user)) {
 			const content = this.apRendererService.addContext(this.apRendererService.renderUpdate(await this.apRendererService.renderNote(note, false), user));
-			this.apDeliverManagerService.deliverToFollowers(user, content);
+			// 連合するチャンネルのノートは、チャンネルの仲間のサーバーにも投票の更新を届ける
+			const peerInboxes = await this.channelFederationPeerService.getPeerInboxesForNote(note);
+			this.apDeliverManagerService.deliverToFollowersAndSharedInboxes(user, content, peerInboxes);
 			this.relayService.deliverToRelays(user, content);
 		}
 	}
